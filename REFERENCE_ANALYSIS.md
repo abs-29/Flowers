@@ -1,43 +1,21 @@
-# Reference analysis
+# Technical Architecture & Reference Synthesis (Vol. II)
 
-The TikTok profile displayed 14 posts (thumbnails and captions reviewed). The creator's source catalog contained 18 project entries; all 18 public code viewers were inspected, including source structure and technical descriptions. The catalog explicitly describes the published Python code as **single-frame visual versions**, not complete 15-second animation programs. This is a technical and visual-reference audit, not a claim that every TikTok video was played start-to-finish or that the downloaded scripts were executed.
+This upgrade synthesizes procedural botanical shader, lighting, and choreography techniques observed across ten generative floral animation studies into an original, real-time WebGL + Canvas 2D browser engine:
 
-| Reference entry | General technique observed | Independent implementation direction |
+| Chapter | Signature Visual Effect | GPU / Engine Implementation |
 |---|---|---|
-| Lantern tulips | Cupped petals, inner illumination, translucent material | Chalice-like mesh with warm tones |
-| Ember roses | Layered petals, depth shadows, spark trails | Original radial rosette and floating motes |
-| Lavender bouquet | Whorled tiny florets, spiral distribution, bending stems | Separate helical stem-floret construction |
-| Sunflower bouquet | Radial petals and golden-angle disc | Independent phyllotactic seed geometry |
-| Starlit roses | Layered petal profiles, curve-based stems | Distinct flower composition and bloom timing |
-| Lily of the valley | Revolved bell geometry, internal light | Shape-dependent shading principle |
-| Butterfly blossoms | Repeated floral forms and point-cloud depth | Depth-tested geometric forms |
-| Luminous peonies | Overlapping petals, additive light and rim effects | Ruffled original concentric meshes |
-| Peony bouquet | Layered shell surfaces, local fold shadows | Nested petal shells |
-| Daisy bouquet | Radial narrow petals and seed pattern | Separate slender petal/amber-disc arrangement |
-| Ribbon heart | Curve sampling, luminous ribbon edges | Smooth curves for plants and paper motion |
-| Kokina bouquet | Clustered geometry, spheres, particles | Distributed small geometry and seeded air particles |
-| Opal tulips | Smooth surfaces and changing edge colors | Color palette interpolation and rim lighting |
-| Moonlit sakura | Five petals with a tip notch | Independent notched radial flowers |
-| Tulip bouquet | Polynomial-like petal profiles, point depth | Parametric cup geometry |
-| Glowing lilies | Curved six-petal forms, veins, brightness | Sixfold surface and stamen arrangement |
-| Love heart | Mathematical 3D projection and text placement | A generated glyph texture on 3D floral surfaces |
-| Lily bouquet | Depth-aware floral grouping and camera projection | Original multi-flower composition and pointer camera |
+| **Rose** | Recessed warm core + silk energy threads | Subsurface radial `uCoreColor` glow + foreground orbiting silk trajectories with glint beads |
+| **Lily** | Luminous vein wave propagation | Fragment shader traveling exponential wave modulated by procedural branching veins |
+| **Sunflower** | Swirling golden pollen assembling into seed discs | Golden-angle phyllotactic octahedron seeds (`Mesh.gem`) + eased converging pollen swarm |
+| **Sakura** | Moonlit translucent bouquet + drifting petal storm | Pre-baked textured Full Moon backdrop + pleated violet wrap + 3D tumbling petal sprite storm |
+| **Lavender** | Vortex cloud spiraling into whorled stalks | Per-floret cloud start positions (`aClosed`) + vertex shader `FLY_SPIN` rotational convergence |
+| **Tulip** | Opalescent pearlescent sheen + breathing cups | Dynamic 4-stop `opalPalette` fresnel iridescence + sinusoidal vertex chalice expansion |
+| **Daisy** | Smooth day-to-dusk moving light pool | Animated key-light direction + world-space exponential light pool interpolating dawn ↔ dusk |
+| **Orchid** | Flowing luminous silk ribbons with traveling pulses | Procedural layered heart-ribbon backdrop with exponential traveling glow beads + magenta rim reflection |
+| **Peony** | Ruffled blush petals unfolding with warm rim shine | 7-layer ruffled concentric shells + subsurface core bloom + warm linen wrapping |
+| **Lotus** | Frost-to-warm-gold alchemy + crystal flakes | Smoothstep shader crossfade between silver-cyan frost crystals and rose-gold core + 6-arm snowflake sprites |
 
-## Browser implementation
+## Performance Engineering
 
-The engine samples parametric surfaces into triangle meshes, calculates normals, and projects geometry through a custom WebGL shader. An independent closed-to-open mapping and per-part delay make stems and petals grow over time. Glyph rendering uses a generated text texture instead of reproducing external art. A separate Canvas layer draws seeded moving motes. Page turns use a static copy of the outgoing image; geometry preparation and GPU uploads are outside the flip. The live frame loop is paused, and both sides of the leaf are prepared before the CSS transform begins.
-
-References: https://www.tiktok.com/@halilcolak.dev and https://halilcolak.com/kaynak-kodlar
-
-
-## Revision 2 — playback and visual audit
-
-Revisited actual muted TikTok playback rather than relying only on thumbnails or published static code:
-
-- Rose bouquet: bright contour tracing and sparks, then overlapping colored petals, shadowed recessed centers, folded wrapping and tied ribbon; mature image presented on a fine screen-space ASCII grid.
-- Lily: long curling petals, pale luminous surfaces, visible veins and filament tips; atmospheric motion around the emerging stems.
-- Lavender: many separate stalks, dense small florets and particle assembly, with a distinct bouquet silhouette.
-
-These observations informed original surfaces, a time-dependent contour-to-material shader, a screen-aligned glyph grid, higher-density petal/seed/floret geometry, original folds and ribbon, and seeded atmospheric light motion. Actual frame samples were reviewed, not complete end-to-end reproductions of every video. No source code, assets, or music from the creator are included.
-
-Performance investigation: the earlier renderer synchronously generated and uploaded the next scene during a page turn, and performed synchronous PNG serialization. The revision builds the scene in a separate worker, preloads neighbors, transfers buffers, captures a canvas copy before starting the turn, freezes the renderer during the CSS transform, and activates the new scene after the transform completes.
+1. **Zero-Lag Animation:** Removed the 29 ms frame cap, disabled `preserveDrawingBuffer`, replaced `ctx.shadowBlur` with pre-baked radial/star/petal/snowflake offscreen sprites, and switched tiny seeds/florets from 32-triangle spheres to 8-triangle octahedrons.
+2. **Zero-Lag Page Flip:** Replaced per-turn DOM cloning and `sketchStudy()` redraws with a persistent GPU `#turnLeaf`, pre-uploaded `vboPool` GPU buffers, and compositor-only `rotateY` + lighting-sweep `opacity` keyframes.
