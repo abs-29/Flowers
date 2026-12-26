@@ -1,5 +1,6 @@
-/* Herbarium of Light — High-FPS WebGL Renderer, Quarter-Res Filmic Bloom,
-   10 Species-Specific Shaders & Offscreen-Sprite Dual-Layer Atmosphere. */
+/* Herbarium of Light — Vol. III Video-Authentic WebGL Botanical Engine.
+   Progressive tip-to-tip drawing, dark-interior neon-lace -> radial velvet bloom,
+   10 species-specific reveals, quarter-res filmic bloom & dual-depth atmosphere. */
 (() => {
 'use strict';
 const { clamp, lerp, rng, TAU } = globalThis.BotanicalGeometry;
@@ -47,27 +48,43 @@ void main() {
     return;
   }
 
-  float bloomDur = (uEffect > 3.5 && uEffect < 4.5 && aInfo.y > 1.5 && aInfo.y < 2.5) ? 2.45 : 2.05;
-  float bloom = smoothstep(0.0, bloomDur, age);
-  vec3 p = mix(aClosed, aPos, bloom);
+  float isFloret = (aInfo.y > 1.5 && aInfo.y < 2.5) ? 1.0 : 0.0;
+  float isLavender = (uEffect > 3.5 && uEffect < 4.5) ? 1.0 : 0.0;
+  float isSunflower = (uEffect > 1.5 && uEffect < 2.5) ? 1.0 : 0.0;
 
-  /* Lavender Spiral Vortex Assembly (FLY_SPIN) */
-  if (uEffect > 3.5 && uEffect < 4.5 && aInfo.y > 1.5 && aInfo.y < 2.5) {
-    float rem = 1.0 - bloom;
-    float spinAng = rem * rem * (4.2 + fract(aInfo.x * 11.3) * 3.1);
+  /* Stems, leaves, paper, ribbons keep full geometry early and draw progressively via UV wipe */
+  float bloomDur = (isLavender > 0.5 && isFloret > 0.5) ? 2.65 : (aInfo.y > 0.5 && aInfo.y < 1.5) ? 1.15 : (aInfo.y > 2.5) ? 1.20 : 2.15;
+  float bloom = smoothstep(0.0, bloomDur, age);
+  /* Elastic-free lush botanical ease */
+  float openEase = bloom * bloom * (3.0 - 2.0 * bloom);
+  vec3 p = mix(aClosed, aPos, openEase);
+
+  /* Lavender Spiral Vortex Assembly (Video 9: FLY_SPIN + swirling galaxy before lock-in) */
+  if (isLavender > 0.5 && isFloret > 0.5) {
+    float rem = 1.0 - openEase;
+    float spinAng = rem * rem * (5.4 + fract(aInfo.x * 13.7) * 3.6) + uTime * 0.65 * rem;
     float cs = cos(spinAng), sn = sin(spinAng);
-    p = vec3(cs * p.x + sn * p.z, p.y + rem * 0.24 * sin(spinAng * 1.4), -sn * p.x + cs * p.z);
+    p = vec3(cs * p.x + sn * p.z, p.y + rem * 0.28 * sin(spinAng * 1.3), -sn * p.x + cs * p.z);
   }
 
-  /* Tulip Breathing Cup Motion (BREATH_TURN) */
+  /* Sunflower Seed Swarm Convergence (Video 8) */
+  if (isSunflower > 0.5 && isFloret > 0.5) {
+    float rem = 1.0 - openEase;
+    float swirl = rem * (2.6 + fract(aInfo.x * 17.1) * 2.2);
+    float cs = cos(swirl), sn = sin(swirl);
+    vec3 delta = p - aPos;
+    p = aPos + vec3(cs * delta.x + sn * delta.z, delta.y + rem * 0.14 * sin(swirl), -sn * delta.x + cs * delta.z);
+  }
+
+  /* Tulip Breathing Chalice Motion (Video 3: BREATH_TURN) */
   if (uEffect > 4.5 && uEffect < 5.5 && aInfo.y < 0.5) {
-    float breath = sin(uTime * 1.05 + aInfo.x * 2.1) * 0.038 * bloom;
+    float breath = sin(uTime * 1.10 + aInfo.x * 2.2) * 0.044 * openEase;
     p.xz *= (1.0 + breath * clamp(aUv.x, 0.0, 1.0));
   }
 
-  /* Organic multi-harmonic breeze sway */
+  /* Gentle multi-harmonic breeze */
   float strength = clamp((p.y + 2.55) / 4.7, 0.0, 1.0);
-  float breezeAmp = (uEffect > 3.5 && uEffect < 4.5) ? 1.45 : 1.0;
+  float breezeAmp = (isLavender > 0.5) ? 1.50 : 1.0;
   p.x += (0.052 * sin(uTime * 0.85 + p.y * 0.58) + 0.018 * sin(uTime * 1.42 + p.y * 1.25)) * strength * breezeAmp;
   p.z += 0.038 * cos(uTime * 0.71 + p.y * 0.58) * strength * breezeAmp;
 
@@ -81,7 +98,7 @@ void main() {
   vColor = aColor;
   vUv = aUv;
   vKind = aInfo.y;
-  vLight = bloom;
+  vLight = openEase;
   vDepth = view.z;
   vAge = age;
   vWorld = p;
@@ -107,10 +124,10 @@ varying float vAge;
 varying vec3 vWorld;
 
 vec3 opalPalette(float t) {
-  vec3 c0 = vec3(0.56, 0.44, 0.96);
-  vec3 c1 = vec3(0.46, 0.88, 0.98);
-  vec3 c2 = vec3(0.98, 0.66, 0.84);
-  vec3 c3 = vec3(1.00, 0.92, 0.76);
+  vec3 c0 = vec3(0.54, 0.42, 0.98);
+  vec3 c1 = vec3(0.42, 0.90, 1.00);
+  vec3 c2 = vec3(1.00, 0.62, 0.84);
+  vec3 c3 = vec3(1.00, 0.93, 0.74);
   float x = fract(t) * 4.0;
   if (x < 1.0) return mix(c0, c1, smoothstep(0.0, 1.0, x));
   if (x < 2.0) return mix(c1, c2, smoothstep(0.0, 1.0, x - 1.0));
@@ -119,172 +136,221 @@ vec3 opalPalette(float t) {
 }
 
 void main() {
-  if (vAge < 0.0 || vLight < 0.008) discard;
+  if (vAge < 0.0 || vLight < 0.005) discard;
+
+  float uClamped = clamp(vUv.x, 0.0, 1.0);
+
+  /* ---- 1. PROGRESSIVE TIP-TO-TIP DRAWING FOR STEMS, LEAVES, PAPER & RIBBONS ---- */
+  float growSpark = 0.0;
+  if ((vKind > 0.5 && vKind < 1.5) || vKind > 2.5) {
+    float drawDur = (vKind > 3.5) ? 0.95 : (vKind > 2.5) ? 1.10 : 0.85;
+    float drawFront = smoothstep(0.0, drawDur, vAge);
+    if (uClamped > drawFront + 0.004) discard;
+    /* Blazing comet drawing head right at the tip of the growing stem/ribbon/wrap */
+    float tipDist = abs(uClamped - drawFront);
+    growSpark = exp(-pow(tipDist / 0.055, 2.0)) * (1.0 - smoothstep(drawDur * 0.88, drawDur + 0.35, vAge));
+  }
 
   vec3 n = normalize(vNormal);
   if (n.z < 0.0) n = -n;
 
-  vec3 keyDir = normalize(vec3(-0.66, 0.86, 1.0));
+  vec3 keyDir = normalize(vec3(-0.64, 0.86, 1.0));
   vec3 fillDir = normalize(vec3(0.76, -0.22, 0.64));
 
+  /* Daisy Day-to-Dusk moving sun direction (Video 6) */
   float duskMix = 0.0;
   if (uEffect > 5.5 && uEffect < 6.5) {
-    duskMix = 0.5 + 0.5 * sin(uTime * 0.44 - 0.7);
-    keyDir = normalize(vec3(mix(-0.75, 0.82, duskMix), mix(0.90, 0.32, duskMix), 0.85));
+    duskMix = 0.5 + 0.5 * sin(uTime * 0.44 - 0.9);
+    keyDir = normalize(vec3(mix(-0.78, 0.84, duskMix), mix(0.92, 0.30, duskMix), 0.84));
   }
 
   float diffuse = max(0.0, dot(n, keyDir));
   float bounce = max(0.0, dot(n, fillDir));
-  float fresnel = pow(1.0 - abs(n.z), 2.8);
+  float fresnel = pow(1.0 - abs(n.z), 2.5);
   float sheen = pow(max(0.0, dot(n, normalize(vec3(-0.28, 0.46, 1.0)))), 28.0);
-  float edge = pow(abs(vUv.y - 0.5) * 2.0, 8.5);
-  float tip = pow(clamp(vUv.x, 0.0, 1.0), 10.0);
+  float edge = pow(abs(vUv.y - 0.5) * 2.0, 7.5);
+  float tip = pow(uClamped, 9.0);
 
+  /* Fine longitudinal & branching botanical veins */
   float vein = 0.0;
   float center = abs(vUv.y - 0.5);
   if (vKind < 1.5) {
-    float line = sin(94.0 * (vUv.y - 0.5) + 8.5 * sin(vUv.x * 3.14159) + vUv.x * 8.0);
+    float line = sin(94.0 * (vUv.y - 0.5) + 8.5 * sin(uClamped * 3.14159) + uClamped * 8.0);
     float fine = pow(0.5 + 0.5 * line, 14.0);
-    float branch = pow(0.5 + 0.5 * cos(64.0 * vUv.x - 74.0 * center + 9.0 * center * center), 16.0);
-    vein = (fine * 0.48 + branch * 0.24 + exp(-center * 88.0) * 0.82) * (0.25 + 0.75 * sin(clamp(vUv.x, 0.0, 1.0) * 3.14159));
+    float branch = pow(0.5 + 0.5 * cos(64.0 * uClamped - 74.0 * center + 9.0 * center * center), 16.0);
+    vein = (fine * 0.50 + branch * 0.26 + exp(-center * 88.0) * 0.85) * (0.24 + 0.76 * sin(uClamped * 3.14159));
   }
 
   vec3 base = vColor;
   float ao = 1.0;
   if (vKind < 0.5) {
-    ao = 0.40 + 0.60 * pow(clamp(vUv.x, 0.0, 1.0), 0.52);
+    /* Dramatic deep fold AO matching diamondart.dev petal depth */
+    ao = 0.32 + 0.68 * pow(uClamped, 0.58);
   }
   if (vKind > 2.5 && vKind < 3.5) {
-    float crease = 0.80 + 0.20 * sin(vUv.y * 15.0);
-    float fiber = 0.96 + 0.04 * sin(vUv.x * 85.0 + vUv.y * 42.0);
+    float crease = 0.78 + 0.22 * sin(vUv.y * 15.0);
+    float fiber = 0.95 + 0.05 * sin(vUv.x * 85.0 + vUv.y * 42.0);
     base *= crease * fiber;
-    ao = 0.68 + 0.32 * vUv.x;
+    ao = 0.64 + 0.36 * uClamped;
   }
 
   vec3 extraGlow = vec3(0.0);
 
-  /* 0: Rose & 8: Peony — Subsurface Warm Core + Sunlit Rim */
+  /* 0: Rose & 8: Peony — Subsurface Warm Core + Sunlit Rim (Videos 1, 7, 10) */
   if ((uEffect < 0.5 || (uEffect > 7.5 && uEffect < 8.5)) && vKind < 0.5) {
-    float coreMask = pow(1.0 - clamp(vUv.x, 0.0, 1.0), 2.1);
+    float coreMask = pow(1.0 - uClamped, 2.0);
     float pulse = 0.84 + 0.16 * sin(uTime * 1.45 + vWorld.y * 1.2);
-    extraGlow += uCoreColor * coreMask * 0.48 * pulse;
-    extraGlow += mix(base, vec3(1.0, 0.92, 0.90), 0.72) * (edge * 0.22 + tip * 0.36) * (0.65 + 0.35 * diffuse);
+    extraGlow += uCoreColor * coreMask * 0.58 * pulse;
+    extraGlow += mix(base, vec3(1.0, 0.94, 0.92), 0.76) * (edge * 0.28 + tip * 0.42) * (0.65 + 0.35 * diffuse);
   }
 
   /* 1: Lily — Traveling Bioluminescent Vein Pulse */
   if (uEffect > 0.5 && uEffect < 1.5 && vKind < 0.5) {
-    float wavePos = fract(uTime * 0.32 - vWorld.y * 0.12);
-    float veinWave = exp(-pow((vUv.x - wavePos) / 0.14, 2.0));
-    extraGlow += mix(uCoreColor, vec3(1.0, 0.88, 1.0), 0.5) * (vein * 0.55 + veinWave * vein * 1.15 + veinWave * 0.16);
+    float wavePos = fract(uTime * 0.35 - vWorld.y * 0.12);
+    float veinWave = exp(-pow((uClamped - wavePos) / 0.14, 2.0));
+    extraGlow += mix(uCoreColor, vec3(1.0, 0.90, 1.0), 0.52) * (vein * 0.62 + veinWave * vein * 1.35 + veinWave * 0.20);
   }
 
-  /* 2: Sunflower — Solar Grazing Warmth & Seed Specular Glints */
+  /* 2: Sunflower — Solar Grazing Warmth & Seed Glints (Video 8) */
   if (uEffect > 1.5 && uEffect < 2.5) {
     if (vKind > 1.5 && vKind < 2.5) {
       float glint = pow(max(0.0, dot(n, normalize(vec3(-0.3, 0.6, 1.0)))), 14.0);
-      extraGlow += vec3(1.0, 0.78, 0.25) * glint * 0.55;
+      extraGlow += vec3(1.0, 0.80, 0.26) * glint * 0.62;
     } else if (vKind < 0.5) {
-      extraGlow += vec3(1.0, 0.72, 0.14) * (tip * 0.24 + fresnel * 0.22);
+      extraGlow += vec3(1.0, 0.74, 0.16) * (tip * 0.28 + fresnel * 0.26);
     }
   }
 
-  /* 3: Sakura — Moonlit Silver Rim & Translucent Blossom Glow */
+  /* 3: Sakura — Moonlit Silver Rim & Translucent Blossom Glow (Video 2) */
   if (uEffect > 2.5 && uEffect < 3.5) {
     float moonRim = pow(max(0.0, dot(n, normalize(vec3(-0.45, 0.82, 0.45)))), 3.0);
     if (vKind < 0.5) {
-      extraGlow += vec3(0.92, 0.88, 1.0) * (fresnel * 0.32 + moonRim * 0.24 + tip * 0.20);
+      extraGlow += vec3(0.94, 0.90, 1.0) * (fresnel * 0.38 + moonRim * 0.28 + tip * 0.24);
     } else if (vKind > 2.5 && vKind < 3.5) {
-      extraGlow += vec3(0.75, 0.72, 0.96) * fresnel * 0.36;
+      extraGlow += vec3(0.78, 0.74, 0.98) * fresnel * 0.42;
     }
   }
 
-  /* 4: Lavender — Twilight Violet Mist Aura */
+  /* 4: Lavender — Swirling Galaxy Spark -> Twilight Violet Mist (Video 9) */
   if (uEffect > 3.5 && uEffect < 4.5 && vKind > 1.5 && vKind < 2.5) {
-    float shimmer = 0.75 + 0.25 * sin(uTime * 2.2 + vWorld.x * 4.0 + vWorld.y * 3.0);
-    extraGlow += vec3(0.68, 0.58, 1.0) * fresnel * 0.46 * shimmer;
+    float inFlight = 1.0 - vLight;
+    float shimmer = 0.75 + 0.25 * sin(uTime * 2.6 + vWorld.x * 4.0 + vWorld.y * 3.0);
+    extraGlow += vec3(0.76, 0.66, 1.0) * (fresnel * 0.52 * shimmer + inFlight * 0.85);
   }
 
-  /* 5: Tulip — Opalescent Iridescence */
+  /* 5: Tulip — Opalescent Iridescence & Fine Veined Rim (Video 3) */
   if (uEffect > 4.5 && uEffect < 5.5 && vKind < 0.5) {
-    float phase = vUv.x * 0.52 + abs(vUv.y - 0.5) * 0.95 + fresnel * 0.68 + uTime * 0.085;
+    float phase = uClamped * 0.54 + abs(vUv.y - 0.5) * 0.98 + fresnel * 0.72 + uTime * 0.09;
     vec3 opal = opalPalette(phase);
-    base = mix(base, opal, 0.62);
-    float fineStripe = pow(0.5 + 0.5 * sin(vUv.y * 125.0 + vUv.x * 6.0), 10.0);
-    extraGlow += opal * (fresnel * 0.58 + fineStripe * 0.28 + tip * 0.22);
+    base = mix(base, opal, 0.66);
+    float fineStripe = pow(0.5 + 0.5 * sin(vUv.y * 130.0 + uClamped * 6.0), 10.0);
+    extraGlow += opal * (fresnel * 0.64 + fineStripe * 0.34 + tip * 0.26);
   }
 
-  /* 6: Daisy — Living Day-to-Dusk Moving Light Pool */
+  /* 6: Daisy — Living Day-to-Dusk Moving Light Pool (Video 6) */
   vec3 tintLight = vec3(1.0);
   if (uEffect > 5.5 && uEffect < 6.5) {
     float poolX = sin(uTime * 0.44) * 1.15;
     float poolY = 0.55 + cos(uTime * 0.31) * 0.65;
     float dPool = length((vWorld.xy - vec2(poolX, poolY)) * vec2(0.72, 0.62));
     float pool = exp(-dPool * dPool * 1.15);
-    vec3 dawnCol = vec3(0.88, 0.95, 1.08);
-    vec3 duskCol = vec3(1.26, 0.72, 0.32);
-    tintLight = mix(dawnCol, duskCol, duskMix) * (0.74 + 0.52 * pool);
-    extraGlow += duskCol * pool * duskMix * fresnel * 0.36;
+    vec3 dawnCol = vec3(0.86, 0.94, 1.10);
+    vec3 duskCol = vec3(1.30, 0.72, 0.30);
+    tintLight = mix(dawnCol, duskCol, duskMix) * (0.72 + 0.56 * pool);
+    extraGlow += duskCol * pool * duskMix * fresnel * 0.40;
   }
 
-  /* 7: Orchid — Luminous Magenta Ribbon Pulse Reflection */
+  /* 7: Orchid — Luminous Magenta Ribbon Pulse Reflection (Video 5) */
   if (uEffect > 6.5 && uEffect < 7.5 && vKind < 0.5) {
-    float pulse = 0.5 + 0.5 * sin(uTime * 2.1 - vUv.x * 6.5);
-    extraGlow += vec3(1.0, 0.36, 0.88) * (fresnel * 0.44 + edge * 0.32 * pulse);
+    float pulse = 0.5 + 0.5 * sin(uTime * 2.2 - uClamped * 6.5);
+    extraGlow += vec3(1.0, 0.36, 0.90) * (fresnel * 0.48 + edge * 0.38 * pulse);
   }
 
-  /* 9: Lotus — Crystalline Frost-to-Warm-Gold Alchemy */
+  /* 9: Lotus — Video 4 Frozen Ice Bloom (0..3.6s) -> Sweeping Golden-Rose Thaw Wave (3.6..6.0s)! */
   if (uEffect > 8.5) {
-    float frostPhase = smoothstep(0.18, 0.82, 0.5 + 0.5 * sin(uTime * 0.38));
-    vec3 frostTint = vec3(0.68, 0.92, 1.08);
-    vec3 warmTint = vec3(1.08, 0.90, 0.78);
-    if (vKind < 0.5) {
-      base = mix(mix(base, frostTint, 0.46), base * warmTint, frostPhase);
-      float crystal = pow(0.5 + 0.5 * sin(vWorld.x * 38.0 + vWorld.y * 42.0 + uTime * 1.5), 18.0);
-      extraGlow += mix(vec3(0.62, 0.95, 1.0) * (fresnel * 0.52 + crystal * 0.45), vec3(1.0, 0.78, 0.44) * (fresnel * 0.36 + (1.0 - vUv.x) * 0.35), frostPhase);
-    } else {
-      tintLight = mix(vec3(0.76, 0.95, 1.08), vec3(1.08, 0.96, 0.84), frostPhase);
-    }
+    float thawSweep = smoothstep(3.4, 5.9, uTime);
+    /* After initial dramatic thaw, breathe gently between frost shimmer and golden warmth */
+    float postCycle = smoothstep(6.5, 8.0, uTime) * (0.28 * (0.5 - 0.5 * cos((uTime - 6.5) * 0.42)));
+    float localY = clamp((vWorld.y + 1.9) / 3.2, 0.0, 1.0);
+    float warmMask = smoothstep(localY - 0.22, localY + 0.14, thawSweep * 1.28 - postCycle);
+    /* Bright golden-amber melting seam right along the thaw boundary! */
+    float meltSeam = exp(-pow((localY - (thawSweep * 1.24 - 0.08)) / 0.09, 2.0)) * smoothstep(3.3, 3.8, uTime) * (1.0 - smoothstep(5.6, 6.2, uTime));
+
+    vec3 frostBase = mix(vec3(0.42, 0.72, 0.92), vec3(0.86, 0.97, 1.0), clamp(dot(base, vec3(0.3, 0.6, 0.1)) * 1.3 + 0.15, 0.0, 1.0));
+    float crystal = pow(0.5 + 0.5 * sin(vWorld.x * 42.0 + vWorld.y * 46.0 + uTime * 1.6), 16.0);
+    base = mix(frostBase, base * vec3(1.08, 0.92, 0.80), warmMask);
+    extraGlow += mix(
+      vec3(0.58, 0.94, 1.0) * (fresnel * 0.62 + crystal * 0.55 + edge * 0.32),
+      vec3(1.0, 0.78, 0.44) * (fresnel * 0.38 + (1.0 - uClamped) * 0.42),
+      warmMask
+    );
+    extraGlow += vec3(1.0, 0.82, 0.35) * meltSeam * 1.45;
   }
 
-  vec3 color = base * (0.24 + 1.08 * diffuse + 0.36 * bounce) * ao * tintLight;
-  color += mix(base, vec3(1.0, 0.90, 0.82), 0.66) * fresnel * (vKind < 0.5 ? 0.36 : 0.22);
-  color += vec3(1.0, 0.94, 0.86) * sheen * (vKind > 3.5 ? 0.68 : vKind > 2.5 ? 0.10 : 0.18);
-  color += mix(base, vec3(1.0, 0.86, 0.82), 0.54) * vein * (vKind < 0.5 ? 0.34 : 0.32);
+  /* ---- 2. FULL SHADED BOTANICAL COLOR ---- */
+  vec3 shaded = base * (0.22 + 1.12 * diffuse + 0.36 * bounce) * ao * tintLight;
+  shaded += mix(base, vec3(1.0, 0.91, 0.84), 0.68) * fresnel * (vKind < 0.5 ? 0.40 : 0.24);
+  shaded += vec3(1.0, 0.95, 0.88) * sheen * (vKind > 3.5 ? 0.72 : vKind > 2.5 ? 0.12 : 0.20);
+  shaded += mix(base, vec3(1.0, 0.88, 0.84), 0.56) * vein * (vKind < 0.5 ? 0.36 : 0.32);
   if (vKind < 0.5) {
-    color += mix(base, vec3(1.0, 0.90, 0.88), 0.48) * (edge * 0.16 + tip * 0.28);
+    shaded += mix(base, vec3(1.0, 0.92, 0.90), 0.52) * (edge * 0.22 + tip * 0.32);
   }
-  color += extraGlow;
+  shaded += extraGlow;
 
-  float painted = smoothstep(0.42, 1.92, vAge);
-  float trace = exp(-pow((vUv.x - clamp(vAge * 0.74, 0.0, 1.0)) / 0.11, 2.0));
-  float contour = max(max(edge, tip), fresnel);
-  vec3 lightColor = mix(base, vec3(1.0, 0.84, 0.68), 0.56);
-  vec3 wire = lightColor * (0.06 + contour * 1.72 + trace * 1.55 + vein * 0.78);
+  /* ---- 3. VIDEO 7 SIGNATURE REVEAL: DARK-INTERIOR NEON LACE -> RADIAL VELVET FILL WAVE ---- */
+  vec3 lightColor = mix(base, vec3(1.0, 0.84, 0.76), 0.58);
+  float contour = max(max(edge * 1.15, tip * 1.15), fresnel * 0.92);
+  vec3 lace = lightColor * (contour * 1.95 + vein * 0.38);
+
+  vec3 color = shaded;
+  float alpha = smoothstep(0.0, 0.14, vLight);
 
   if (uMode > 1.5) {
-    float scan = 0.85 + 0.15 * sin(gl_FragCoord.y * 0.55 - uTime * 3.0);
-    color = mix(wire * 1.15, color * 0.22 + wire * 0.92, 0.35) * scan;
+    /* CONTOUR LACE MODE */
+    float scan = 0.86 + 0.14 * sin(gl_FragCoord.y * 0.55 - uTime * 3.0);
+    float laceAlpha = clamp(contour * 1.4 + vein * 0.55 + 0.08, 0.0, 1.0);
+    color = (lace * 1.15 + shaded * 0.14) * scan;
+    alpha *= laceAlpha;
+  } else if (vKind < 0.5) {
+    /* Petals: Act 1 = Pure luminous neon lace outline (0..1.1s)
+               Act 2 = Glowing radial paint wave floods from root (u=0) -> tip (u=1) (0.95..2.55s)! */
+    float laceGrow = smoothstep(0.0, 0.82, vAge);
+    if (uClamped > laceGrow + 0.01) discard;
+    float laceHead = exp(-pow((uClamped - laceGrow) / 0.065, 2.0)) * (1.0 - smoothstep(0.75, 1.15, vAge));
+
+    float fillFront = smoothstep(0.95, 2.45, vAge);
+    float filled = smoothstep(uClamped - 0.14, uClamped + 0.08, fillFront * 1.14);
+    float paintWave = exp(-pow((uClamped - fillFront) / 0.085, 2.0)) * smoothstep(0.85, 1.15, vAge) * (1.0 - smoothstep(2.30, 2.75, vAge));
+
+    /* During lace phase, interior is near-black dark velvet so ONLY glowing outlines shine (like Video 7 @ 00:01!) */
+    vec3 laceOnly = lace + lightColor * laceHead * 1.65;
+    color = mix(laceOnly, shaded, filled) + lightColor * paintWave * 1.10;
+    float laceOpacity = clamp(contour * 1.65 + vein * 0.45 + laceHead * 1.8 + 0.12, 0.0, 1.0);
+    alpha *= mix(laceOpacity, 1.0, filled);
   } else {
-    color = mix(wire, color, painted);
-    color += lightColor * trace * (1.0 - painted) * 0.30;
+    /* Stems, leaves, paper, ribbons, florets: blazing comet spark along growing front */
+    color = shaded + lightColor * growSpark * 1.85;
   }
 
-  color = pow(max(color, vec3(0.0)), vec3(0.78));
+  color = pow(max(color, vec3(0.0)), vec3(0.80));
 
+  /* ---- 4. RAZOR-SHARP HIGH-CONTRAST ASCII TERMINAL MODE (uMode == 1.0) ---- */
   if (uMode > 0.5 && uMode < 1.5) {
-    float cellSize = 6.4 * uPixel;
+    float cellSize = 5.8 * uPixel;
     vec2 cell = gl_FragCoord.xy / cellSize;
     float lum = dot(color, vec3(0.299, 0.587, 0.114));
     float idx = floor(clamp(lum * 16.5, 0.0, 15.99));
     vec2 tile = vec2(idx, mod(floor(cell.x) + floor(cell.y), 2.0));
     float mark = texture2D(uGlyphTex, (tile + fract(cell)) / vec2(16.0, 2.0)).r;
-    float glyphBoost = mix(0.14, 1.62, smoothstep(0.14, 0.66, mark));
-    float strength = vKind < 2.5 ? 0.92 : 0.62;
+    /* Deep black void between characters + crisp luminous character strokes (Video 1 & 7 style!) */
+    float glyphMask = smoothstep(0.16, 0.62, mark);
+    float glyphBoost = mix(0.035, 1.88, glyphMask);
+    float strength = vKind < 2.5 ? 0.96 : 0.72;
     color *= mix(1.0, glyphBoost, strength);
-    color += lightColor * mark * smoothstep(0.68, 1.0, lum) * 0.22;
+    color += lightColor * glyphMask * smoothstep(0.62, 1.0, lum) * 0.28;
+    alpha *= mix(1.0, mix(0.18, 1.0, glyphMask), strength * 0.75);
   }
 
-  float alpha = smoothstep(0.0, 0.16, vLight);
   gl_FragColor = vec4(color * alpha, alpha);
 }
 `;
@@ -307,8 +373,8 @@ varying vec2 vUv;
 void main() {
   vec4 s = texture2D(uTex, vUv);
   float lum = dot(s.rgb, vec3(0.299, 0.587, 0.114));
-  float knee = smoothstep(0.34, 0.88, lum);
-  gl_FragColor = vec4(s.rgb * knee * 1.15, 1.0);
+  float knee = smoothstep(0.30, 0.86, lum);
+  gl_FragColor = vec4(s.rgb * knee * 1.25, 1.0);
 }
 `;
 
@@ -338,7 +404,7 @@ void main() {
   vec3 glow = texture2D(uBloom, vUv).rgb * uBloomGain;
   vec3 col = base.rgb + glow;
   col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
-  float outAlpha = clamp(base.a + max(glow.r, max(glow.g, glow.b)) * 0.88, 0.0, 1.0);
+  float outAlpha = clamp(base.a + max(glow.r, max(glow.g, glow.b)) * 0.90, 0.0, 1.0);
   gl_FragColor = vec4(col, outAlpha);
 }
 `;
@@ -403,7 +469,7 @@ class BotanicalRenderer {
     this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     try {
-      this.worker = new Worker('./geometry-worker.js?v=6');
+      this.worker = new Worker('./geometry-worker.js?v=7');
       this.worker.onmessage = ({ data }) => {
         const job = this.jobs.get(data.id);
         if (!job) return;
@@ -463,6 +529,9 @@ class BotanicalRenderer {
   bindInteraction(area) {
     area.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
+      /* Leave outermost 48px right edge free for book page drag-to-turn! */
+      const r = area.getBoundingClientRect();
+      if (r.right - e.clientX < 44) return;
       this.dragging = true;
       this.dragOrigin = { x: e.clientX, y: e.clientY, ox: this.targetOrbit[0], oy: this.targetOrbit[1] };
       area.classList.add('orbiting');
@@ -497,9 +566,7 @@ class BotanicalRenderer {
         });
       }
     });
-    area.addEventListener('pointerleave', () => {
-      this.pointer = [0, 0];
-    });
+    area.addEventListener('pointerleave', () => { this.pointer = [0, 0]; });
     area.addEventListener('dblclick', () => {
       this.targetOrbit = [0, 0];
       this.targetZoom = 1.0;
@@ -705,7 +772,7 @@ class BotanicalRenderer {
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, s, s);
         ctx.strokeStyle = '#ffffff';
-        ctx.globalAlpha = 0.72;
+        ctx.globalAlpha = 0.78;
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(m, 3); ctx.lineTo(m, s - 3);
@@ -727,7 +794,7 @@ class BotanicalRenderer {
       }),
       flake: mk(44, (ctx, s) => {
         const m = s / 2;
-        ctx.strokeStyle = '#d9f8ff';
+        ctx.strokeStyle = '#dffaff';
         ctx.lineWidth = 1.6;
         ctx.lineCap = 'round';
         for (let k = 0; k < 6; k++) {
@@ -751,15 +818,15 @@ class BotanicalRenderer {
 
   ensureMoon(w, h) {
     if (this.moonCanvas) return;
-    const size = Math.round(Math.min(w, h) * 0.44);
+    const size = Math.round(Math.min(w, h) * 0.46);
     const c = document.createElement('canvas');
     c.width = c.height = size;
     const ctx = c.getContext('2d');
     const m = size / 2, r = size * 0.30;
 
     const halo = ctx.createRadialGradient(m, m, r * 0.72, m, m, m);
-    halo.addColorStop(0, 'rgba(255, 240, 232, 0.38)');
-    halo.addColorStop(0.42, 'rgba(224, 188, 212, 0.14)');
+    halo.addColorStop(0, 'rgba(255, 240, 232, 0.42)');
+    halo.addColorStop(0.42, 'rgba(224, 188, 212, 0.16)');
     halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, size, size);
@@ -776,7 +843,7 @@ class BotanicalRenderer {
     ctx.fillRect(0, 0, size, size);
 
     const rand = rng(9041);
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 26; i++) {
       const a = rand() * TAU, d = rand() * r * 0.78, cr = r * (0.08 + rand() * 0.20);
       ctx.fillStyle = `rgba(98, 86, 98, ${(0.05 + rand() * 0.10).toFixed(3)})`;
       ctx.beginPath();
@@ -787,9 +854,9 @@ class BotanicalRenderer {
     this.moonCanvas = c;
   }
 
-  load(ch, vertices) {
+  load(ch, vertices, initialTime = null) {
     this.ch = ch;
-    this.time = this.reduced ? 6.5 : 0;
+    this.time = initialTime !== null ? initialTime : (this.reduced ? 6.8 : 0);
     this.last = performance.now();
     this.view = [0, 0];
     this.dragOrbit = [0, 0];
@@ -803,7 +870,7 @@ class BotanicalRenderer {
 
     const r = rng(ch.seed + 61);
     this.particles = [];
-    for (let i = 0; i < 88; i++) {
+    for (let i = 0; i < 96; i++) {
       this.particles.push({
         x: r(), y: r(),
         r: 0.45 + r() * 1.45,
@@ -811,9 +878,9 @@ class BotanicalRenderer {
         speed: 0.015 + r() * 0.036,
         bright: r(),
         drift: 0.008 + r() * 0.026,
-        tx: 0.30 + r() * 0.40,
-        ty: 0.22 + r() * 0.46,
-        depart: r() * 2.4
+        tx: 0.28 + r() * 0.44,
+        ty: 0.20 + r() * 0.46,
+        depart: 0.55 + r() * 2.1
       });
     }
 
@@ -829,26 +896,26 @@ class BotanicalRenderer {
       }
       this.activeVBO = entry.vbo;
       this.count = entry.count;
-      this.draw();
+      this.draw(true);
     } else if (this.soft) {
       this.data = vertices;
       this.count = vertices.length / 16;
       this.samples = [];
       const stride = Math.max(3, Math.ceil(this.count / 9000 / 3) * 3);
       for (let i = 0; i < this.count; i += stride) this.samples.push(i * 16);
-      this.draw();
+      this.draw(true);
     }
   }
 
   replay() {
-    this.time = this.reduced ? 6.5 : 0;
+    this.time = this.reduced ? 6.8 : 0;
     this.last = performance.now();
-    this.draw();
+    this.draw(true);
   }
 
   setTime(t) {
     this.time = clamp(t, 0, 14);
-    this.draw();
+    this.draw(true);
   }
 
   setPause(p) {
@@ -858,7 +925,7 @@ class BotanicalRenderer {
 
   setMode(m) {
     this.mode = m;
-    if (!this.turning) this.draw();
+    if (!this.turning) this.draw(true);
   }
 
   setTurning(p) {
@@ -884,7 +951,7 @@ class BotanicalRenderer {
       } else {
         this.slowFrames = Math.max(0, this.slowFrames - 1);
       }
-      this.draw();
+      this.draw(false);
       if (this.onTimeUpdate) this.onTimeUpdate(this.time);
     }
     requestAnimationFrame(this.tick);
@@ -984,7 +1051,7 @@ class BotanicalRenderer {
         g.activeTexture(g.TEXTURE0);
         g.bindTexture(g.TEXTURE_2D, this.blurA.tex);
         g.uniform1i(g.getUniformLocation(p, 'uTex'), 0);
-        g.uniform2f(g.getUniformLocation(p, 'uStep'), 1.35 / this.blurA.w, 0);
+        g.uniform2f(g.getUniformLocation(p, 'uStep'), 1.38 / this.blurA.w, 0);
       });
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.blurA.fbo);
@@ -993,7 +1060,7 @@ class BotanicalRenderer {
         g.activeTexture(g.TEXTURE0);
         g.bindTexture(g.TEXTURE_2D, this.blurB.tex);
         g.uniform1i(g.getUniformLocation(p, 'uTex'), 0);
-        g.uniform2f(g.getUniformLocation(p, 'uStep'), 0, 1.35 / this.blurB.h);
+        g.uniform2f(g.getUniformLocation(p, 'uStep'), 0, 1.38 / this.blurB.h);
       });
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -1007,95 +1074,191 @@ class BotanicalRenderer {
         g.activeTexture(g.TEXTURE1);
         g.bindTexture(g.TEXTURE_2D, this.blurA.tex);
         g.uniform1i(g.getUniformLocation(p, 'uBloom'), 1);
-        const gain = this.mode === 2 ? 0.88 : this.mode === 1 ? 0.66 : 0.56;
+        const gain = this.mode === 2 ? 0.96 : this.mode === 1 ? 0.74 : 0.62;
         g.uniform1f(g.getUniformLocation(p, 'uBloomGain'), gain);
       });
     }
   }
 
-  draw() {
-    if (!this.data || !this.ch || this.turning) return;
+  draw(force = false) {
+    if (!this.data || !this.ch || (this.turning && !force)) return;
     this.drawBackdrop();
     if (this.gl) this.renderWebGL();
     else if (this.soft) this.drawSoft();
     this.drawAir();
   }
 
+  /* Helper: Draw orbiting luminous silk threads split by depth (front vs back, Video 7!) */
+  drawSilkStrands(c, w, h, t, isFront) {
+    const scaleW = Math.min(1.25, w / 500);
+    const intro = clamp((t - 1.2) / 2.2, 0, 1);
+    if (intro <= 0.01) return;
+    const strands = 4;
+    c.save();
+    c.globalCompositeOperation = 'screen';
+    for (let k = 0; k < strands; k++) {
+      const idx = isFront ? k * 2 : k * 2 + 1;
+      const turn = idx * 0.92 + t * 0.62;
+      const drawLen = clamp((t - 1.0 - k * 0.28) / 1.4, 0, 1);
+      if (drawLen <= 0.01) continue;
+      const maxSteps = Math.max(2, Math.floor(44 * drawLen));
+
+      c.globalAlpha = (isFront ? 0.28 : 0.16) * intro * (0.7 + 0.3 * Math.sin(t * 1.1 + idx));
+      c.strokeStyle = idx % 2 ? '#fff0f7' : this.ch.accent;
+      c.lineWidth = isFront ? (k === 0 ? 1.8 : 1.05) : 0.85;
+      c.beginPath();
+      let headX = w * 0.5, headY = h * 0.84;
+      for (let j = 0; j <= maxSteps; j++) {
+        const u = j / 44;
+        const a = turn + u * 7.8;
+        const amp = (0.09 + 0.30 * Math.sin(Math.PI * u)) * w;
+        const x = w * 0.5 + Math.sin(a) * amp;
+        const y = h * (0.84 - u * 0.68) + Math.cos(a) * h * 0.04;
+        headX = x; headY = y;
+        if (j === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.stroke();
+
+      /* Comet spark at growing tip during intro, then traveling pulse bead */
+      const bu = drawLen < 0.99 ? drawLen : ((t * 0.26 + idx * 0.19) % 1);
+      const ba = turn + bu * 7.8;
+      const bAmp = (0.09 + 0.30 * Math.sin(Math.PI * bu)) * w;
+      const bx = drawLen < 0.99 ? headX : w * 0.5 + Math.sin(ba) * bAmp;
+      const by = drawLen < 0.99 ? headY : h * (0.84 - bu * 0.68) + Math.cos(ba) * h * 0.04;
+      const bSz = (isFront ? 18 : 13) * scaleW;
+      c.globalAlpha = (isFront ? 0.82 : 0.45) * intro;
+      c.drawImage(this.sprites.orb, bx - bSz / 2, by - bSz / 2, bSz, bSz);
+    }
+    c.restore();
+  }
+
+  /* Helper: Video 5 Progressive Shooting Neon Silk Heart Ribbons */
+  drawHeartRibbons(c, w, h, t, isFront) {
+    const scaleW = Math.min(1.25, w / 500);
+    c.save();
+    c.globalCompositeOperation = 'screen';
+    const cx = w * 0.5, cy = h * 0.48, sc = Math.min(w, h) * 0.0215;
+    const count = isFront ? 3 : 5;
+    for (let s = 0; s < count; s++) {
+      const idx = isFront ? s + 5 : s;
+      const spread = 0.85 + s * 0.068;
+      /* Shoot upward progressively from t = 0.0..2.1s! */
+      const drawProg = clamp((t - s * 0.14) / 1.75, 0, 1);
+      if (drawProg <= 0.01) continue;
+      const steps = Math.max(2, Math.floor(72 * drawProg));
+
+      c.beginPath();
+      let lastX = cx, lastY = cy;
+      for (let k = 0; k <= steps; k++) {
+        const u = k / 72;
+        /* Start from bottom point of heart (a = PI) and sweep around symmetrically! */
+        const a = Math.PI + (idx % 2 === 0 ? 1 : -1) * u * TAU;
+        const hx = 16 * Math.sin(a) ** 3;
+        const hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+        const wave = Math.sin(a * 3 + t * 1.5 + idx) * 1.15;
+        const px = cx + (hx * spread + wave) * sc;
+        const py = cy + (hy * spread + wave * 0.5) * sc;
+        lastX = px; lastY = py;
+        if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.strokeStyle = idx % 2 ? '#ff58cc' : '#c070ff';
+      c.lineWidth = isFront ? 1.5 : (s === 2 ? 2.2 : 1.1);
+      c.globalAlpha = (isFront ? 0.22 : 0.26) * (0.7 + 0.3 * Math.sin(t * 1.4 + idx));
+      c.stroke();
+
+      /* Blazing comet head while drawing -> continuous traveling light pulses after */
+      if (drawProg < 0.99) {
+        const sz = 28 * scaleW;
+        c.globalAlpha = 0.95;
+        c.drawImage(this.sprites.star, lastX - sz / 2, lastY - sz / 2, sz, sz);
+      } else {
+        const pulseU = (t * 0.36 + idx * 0.21) % 1;
+        const pa = Math.PI + (idx % 2 === 0 ? 1 : -1) * pulseU * TAU;
+        const px = cx + 16 * Math.sin(pa) ** 3 * spread * sc;
+        const py = cy - (13 * Math.cos(pa) - 5 * Math.cos(2 * pa) - 2 * Math.cos(3 * pa) - Math.cos(4 * pa)) * spread * sc;
+        const sz = (isFront ? 24 : 20) * scaleW;
+        c.globalAlpha = isFront ? 0.85 : 0.62;
+        c.drawImage(this.sprites.orb, px - sz / 2, py - sz / 2, sz, sz);
+      }
+    }
+    c.restore();
+  }
+
+  /* ---- BACKDROP LAYER (Behind 3D Flower) ---- */
   drawBackdrop() {
     const c = this.backCtx;
     if (!c || !this.ch) return;
     const w = this.backdrop.width, h = this.backdrop.height, t = this.time;
     c.clearRect(0, 0, w, h);
     const kind = this.ch.atmosphere;
+    const scaleW = Math.min(1.25, w / 500);
 
+    /* Starlight bokeh across deep night */
     if (this.sprites) {
       c.globalCompositeOperation = 'screen';
-      for (let i = 0; i < 28; i++) {
+      for (let i = 0; i < 30; i++) {
         const p = this.particles[i];
-        const tw = 0.20 + 0.80 * Math.sin(t * 0.9 + p.phase) ** 2;
-        c.globalAlpha = (0.08 + 0.24 * p.bright) * tw;
-        const sz = (5 + p.r * 7) * Math.min(1.2, w / 520);
-        c.drawImage(p.bright > 0.78 ? this.sprites.star : this.sprites.orb, p.x * w - sz / 2, p.y * h * 0.72 - sz / 2, sz, sz);
+        const tw = 0.18 + 0.82 * Math.sin(t * 0.95 + p.phase) ** 2;
+        c.globalAlpha = (0.08 + 0.26 * p.bright) * tw;
+        const sz = (5 + p.r * 7) * scaleW;
+        c.drawImage(p.bright > 0.78 ? this.sprites.star : this.sprites.orb, p.x * w - sz / 2, p.y * h * 0.75 - sz / 2, sz, sz);
       }
       c.globalCompositeOperation = 'source-over';
       c.globalAlpha = 1;
     }
 
+    /* Sakura Full Moon rises FIRST (0.0..1.4s, Video 2!) + back-layer petals */
     if (kind === 'sakura_moon') {
       this.ensureMoon(w, h);
-      const rise = Math.min(1, t / 2.2);
+      const rise = Math.min(1, t / 1.4);
       const ease = rise * rise * (3 - 2 * rise);
       const mx = w * 0.28 - this.moonCanvas.width * 0.5 + this.view[0] * -10;
-      const my = h * (0.26 - 0.03 * ease) - this.moonCanvas.height * 0.5 + this.view[1] * -8;
-      c.globalAlpha = 0.88 * ease;
+      const my = h * (0.25 - 0.025 * ease) - this.moonCanvas.height * 0.5 + this.view[1] * -8;
+      c.globalAlpha = 0.92 * ease;
       c.drawImage(this.moonCanvas, mx, my);
       c.globalAlpha = 1;
-    }
 
-    if (kind === 'orchid_ribbons') {
-      c.save();
-      c.globalCompositeOperation = 'screen';
-      const open = Math.min(1, t / 2.6);
-      const cx = w * 0.5, cy = h * 0.48, sc = Math.min(w, h) * 0.021 * open;
-      for (let s = 0; s < 5; s++) {
-        const spread = 0.88 + s * 0.065;
-        const pulsePos = ((t * 0.34 + s * 0.19) % 1);
-        c.beginPath();
-        for (let k = 0; k <= 64; k++) {
-          const u = k / 64;
-          const a = u * TAU;
-          const hx = 16 * Math.sin(a) ** 3;
-          const hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
-          const wave = Math.sin(a * 3 + t * 1.4 + s) * 1.2;
-          const px = cx + (hx * spread + wave) * sc;
-          const py = cy + (hy * spread + wave * 0.5) * sc;
-          if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      const storm = clamp((t - 2.0) / 1.8, 0, 1);
+      if (storm > 0.01 && this.sprites) {
+        for (let i = 14; i < 28; i++) {
+          const p = this.particles[i];
+          const v = ((p.y + t * (0.032 + p.speed * 0.45)) % 1 + 1) % 1;
+          const x = ((p.x + t * 0.022 + 0.07 * Math.sin(t * 0.8 + p.phase + v * 5.0)) % 1 + 1) % 1 * w;
+          const y = v * h;
+          const rot = t * 0.95 + p.phase;
+          const sz = (7 + p.r * 8) * scaleW;
+          c.save();
+          c.translate(x, y);
+          c.rotate(rot);
+          c.scale(0.35 + 0.65 * Math.abs(Math.sin(rot * 0.8)), 1);
+          c.globalAlpha = (0.18 + 0.28 * p.bright) * storm;
+          c.drawImage(this.sprites.petal, -sz / 2, -sz / 2, sz, sz);
+          c.restore();
         }
-        c.strokeStyle = s % 2 ? '#ff62d2' : '#b76cff';
-        c.lineWidth = s === 2 ? 2.2 : 1.1;
-        c.globalAlpha = (0.14 + 0.10 * Math.sin(t * 1.2 + s)) * open;
-        c.stroke();
-
-        const pa = pulsePos * TAU;
-        const px = cx + 16 * Math.sin(pa) ** 3 * spread * sc;
-        const py = cy - (13 * Math.cos(pa) - 5 * Math.cos(2 * pa) - 2 * Math.cos(3 * pa) - Math.cos(4 * pa)) * spread * sc;
-        const pSz = 26 * Math.min(1.1, w / 500);
-        c.globalAlpha = 0.72 * open;
-        c.drawImage(this.sprites.orb, px - pSz / 2, py - pSz / 2, pSz, pSz);
       }
-      c.restore();
     }
 
+    /* Rose / Peony / Lily Back-Layer Orbiting Silk Threads */
+    if (kind === 'rose_threads' || kind === 'peony_silk' || kind === 'lily_veins') {
+      this.drawSilkStrands(c, w, h, t, false);
+    }
+
+    /* Orchid Progressive Shooting Silk Heart Ribbons (Back Layer) */
+    if (kind === 'orchid_ribbons') {
+      this.drawHeartRibbons(c, w, h, t, false);
+    }
+
+    /* Lotus Concentric Moonlit Water Ripples (Frozen cyan -> Warm rose-gold) */
     if (kind === 'lotus_frost') {
-      const frost = 0.5 + 0.5 * Math.sin(t * 0.38);
+      const warm = smoothstepJS(3.4, 5.9, t);
       c.save();
       c.globalCompositeOperation = 'screen';
       for (let i = 0; i < 4; i++) {
-        const p = (t * 0.14 + i / 4) % 1;
+        const p = (t * 0.15 + i / 4) % 1;
         const rad = 24 + p * w * 0.50;
-        c.globalAlpha = (1 - p) * 0.24;
-        c.strokeStyle = frost > 0.5 ? '#ffd6a6' : '#8ef4ff';
-        c.lineWidth = 1.2;
+        c.globalAlpha = (1 - p) * 0.28;
+        c.strokeStyle = warm > 0.5 ? '#ffd4a0' : '#8ef4ff';
+        c.lineWidth = 1.25;
         c.beginPath();
         c.ellipse(w * 0.5, h * 0.84, rad, rad * 0.16, 0, 0, TAU);
         c.stroke();
@@ -1104,6 +1267,7 @@ class BotanicalRenderer {
     }
   }
 
+  /* ---- FOREGROUND LAYER (In Front of 3D Flower) ---- */
   drawAir() {
     const c = this.overlay, w = this.atmosphere.width, h = this.atmosphere.height, t = this.time;
     if (!c || !this.ch || !this.sprites) return;
@@ -1116,114 +1280,103 @@ class BotanicalRenderer {
 
     c.globalCompositeOperation = 'screen';
 
+    /* Front-Layer Orbiting Silk Threads for Rose, Peony, Lily */
     if (kind === 'rose_threads' || kind === 'peony_silk' || kind === 'lily_veins') {
-      const strands = kind === 'lily_veins' ? 4 : 6;
-      for (let k = 0; k < strands; k++) {
-        const alpha = (0.28 * formation + 0.16 * bloom) * (0.65 + 0.35 * Math.sin(t * 1.1 + k));
-        const turn = k * 1.05 + t * 0.62;
-        c.globalAlpha = alpha;
-        c.strokeStyle = k % 2 ? '#fff0f5' : this.ch.accent;
-        c.lineWidth = k % 3 === 0 ? 1.7 : 0.95;
-        c.beginPath();
-        for (let j = 0; j <= 42; j++) {
-          const u = j / 42;
-          const a = turn + u * 7.6;
-          const amp = (0.09 + 0.30 * Math.sin(Math.PI * u)) * w;
-          const x = w * 0.5 + Math.sin(a) * amp;
-          const y = h * (0.84 - u * 0.68) + Math.cos(a) * h * 0.04;
-          if (j === 0) c.moveTo(x, y); else c.lineTo(x, y);
-        }
-        c.stroke();
-
-        const bu = (t * 0.24 + k * 0.17) % 1;
-        const ba = turn + bu * 7.6;
-        const bAmp = (0.09 + 0.30 * Math.sin(Math.PI * bu)) * w;
-        const bx = w * 0.5 + Math.sin(ba) * bAmp;
-        const by = h * (0.84 - bu * 0.68) + Math.cos(ba) * h * 0.04;
-        const bSz = 16 * scaleW;
-        c.globalAlpha = 0.72 * bloom;
-        c.drawImage(this.sprites.orb, bx - bSz / 2, by - bSz / 2, bSz, bSz);
-      }
+      this.drawSilkStrands(c, w, h, t, true);
     }
 
+    /* Orchid Front-Layer Silk Heart Pulses */
+    if (kind === 'orchid_ribbons') {
+      this.drawHeartRibbons(c, w, h, t, true);
+    }
+
+    /* Sunflower Converging Golden Pollen / Firefly Swarm (Video 8!) */
     if (kind === 'sunflower_swarm') {
-      for (let i = 0; i < 64; i++) {
+      for (let i = 0; i < 74; i++) {
         const p = this.particles[i];
         const age = Math.max(0, t - p.depart);
-        const e = Math.min(1, age / 2.9);
+        const e = Math.min(1, age / 2.6);
         const ease = e * e * (3 - 2 * e);
-        const swirl = (1 - ease) * Math.sin(t * 2.2 + p.phase) * 0.18;
-        const fx = lerp(p.x, p.tx, ease) + swirl + Math.sin(t * 0.8 + p.phase) * 0.03 * ease;
-        const fy = lerp(p.y, p.ty, ease) + Math.cos(t * 0.9 + p.phase) * 0.025 * ease;
-        const tw = 0.35 + 0.65 * Math.sin(t * 4.5 + p.phase) ** 2;
-        const sz = (7 + p.r * 9) * scaleW * (0.7 + 0.5 * (1 - ease));
-        c.globalAlpha = (0.28 + 0.55 * p.bright) * tw * Math.min(1, age * 1.4);
-        c.drawImage(this.sprites.orb, fx * w - sz / 2, fy * h - sz / 2, sz, sz);
+        const swirl = (1 - ease) * Math.sin(t * 2.5 + p.phase) * 0.20;
+        const fx = lerp(p.x, p.tx, ease) + swirl + Math.sin(t * 0.85 + p.phase) * 0.03 * ease;
+        const fy = lerp(p.y, p.ty, ease) + Math.cos(t * 0.95 + p.phase) * 0.025 * ease;
+        const tw = 0.35 + 0.65 * Math.sin(t * 4.8 + p.phase) ** 2;
+        const sz = (7 + p.r * 9.5) * scaleW * (0.72 + 0.52 * (1 - ease));
+        c.globalAlpha = (0.30 + 0.58 * p.bright) * tw * Math.min(1, age * 1.5);
+        c.drawImage(p.bright > 0.80 ? this.sprites.star : this.sprites.orb, fx * w - sz / 2, fy * h - sz / 2, sz, sz);
       }
     } else {
-      const speedMult = kind === 'lavender_vortex' ? 0.95 : 0.48;
-      for (let i = 0; i < 52; i++) {
+      const speedMult = kind === 'lavender_vortex' ? 1.05 : 0.48;
+      for (let i = 0; i < 50; i++) {
         const p = this.particles[i];
         const travel = ((p.y - t * p.speed * speedMult) % 1 + 1) % 1;
-        const swirl = Math.sin(t * 0.52 + p.phase + travel * 5.2);
-        const x = ((p.x + swirl * p.drift * (1 + formation * 2.8) + 1) % 1) * w;
+        const swirl = Math.sin(t * 0.55 + p.phase + travel * 5.2);
+        const x = ((p.x + swirl * p.drift * (1 + formation * 3.0) + 1) % 1) * w;
         const y = travel * h;
-        const tw = 0.25 + 0.75 * Math.sin(t * 1.1 + p.phase) ** 2;
+        const tw = 0.25 + 0.75 * Math.sin(t * 1.15 + p.phase) ** 2;
         const sz = (6 + p.r * 10) * scaleW;
         c.globalAlpha = (0.14 + 0.48 * p.bright) * tw * Math.min(1, 0.25 + t * 0.65);
         c.drawImage(p.bright > 0.84 ? this.sprites.star : this.sprites.orb, x - sz / 2, y - sz / 2, sz, sz);
       }
     }
 
+    /* Sakura Front-Layer 3D Tumbling Cherry Blossom Petal Storm (Video 2!) */
     if (kind === 'sakura_moon') {
-      c.globalCompositeOperation = 'source-over';
-      for (let i = 0; i < 24; i++) {
-        const p = this.particles[i];
-        const v = ((p.y + t * (0.042 + p.speed * 0.55)) % 1 + 1) % 1;
-        const x = ((p.x + t * 0.025 + 0.09 * Math.sin(t * 0.9 + p.phase + v * 5.0)) % 1 + 1) % 1 * w;
-        const y = v * h;
-        const rot = t * 1.1 + p.phase;
-        const sz = (9 + p.r * 11) * scaleW;
-        c.save();
-        c.translate(x, y);
-        c.rotate(rot);
-        c.scale(0.32 + 0.68 * Math.abs(Math.sin(rot * 0.85)), 1);
-        c.globalAlpha = (0.28 + 0.48 * p.bright) * bloom;
-        c.drawImage(this.sprites.petal, -sz / 2, -sz / 2, sz, sz);
-        c.restore();
+      const storm = clamp((t - 2.0) / 1.8, 0, 1);
+      if (storm > 0.01) {
+        c.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 20; i++) {
+          const p = this.particles[i];
+          const v = ((p.y + t * (0.044 + p.speed * 0.58)) % 1 + 1) % 1;
+          const x = ((p.x + t * 0.028 + 0.095 * Math.sin(t * 0.95 + p.phase + v * 5.0)) % 1 + 1) % 1 * w;
+          const y = v * h;
+          const rot = t * 1.15 + p.phase;
+          const sz = (9 + p.r * 12) * scaleW;
+          c.save();
+          c.translate(x, y);
+          c.rotate(rot);
+          c.scale(0.32 + 0.68 * Math.abs(Math.sin(rot * 0.85)), 1);
+          c.globalAlpha = (0.30 + 0.50 * p.bright) * storm;
+          c.drawImage(this.sprites.petal, -sz / 2, -sz / 2, sz, sz);
+          c.restore();
+        }
       }
     }
 
+    /* Lotus Rotating 6-Arm Crystal Snowflakes (Dense during Frozen Act 0..4s, gentler after thaw!) */
     if (kind === 'lotus_frost') {
-      const frost = 1.0 - (0.5 + 0.5 * Math.sin(t * 0.38));
-      for (let i = 0; i < 16; i++) {
+      const warm = smoothstepJS(3.4, 5.9, t);
+      const frostAmt = 1.0 - warm * 0.72;
+      for (let i = 0; i < 18; i++) {
         const p = this.particles[i + 20];
-        const v = ((p.y + t * (0.022 + p.speed * 0.35)) % 1 + 1) % 1;
-        const x = (p.x + 0.05 * Math.sin(t * 0.7 + p.phase)) * w;
+        const v = ((p.y + t * (0.024 + p.speed * 0.36)) % 1 + 1) % 1;
+        const x = (p.x + 0.055 * Math.sin(t * 0.72 + p.phase)) * w;
         const y = v * h;
-        const sz = (12 + p.r * 14) * scaleW;
+        const sz = (12 + p.r * 15) * scaleW;
         c.save();
         c.translate(x, y);
-        c.rotate(t * (0.5 + p.bright * 0.6) + p.phase);
-        c.globalAlpha = (0.14 + 0.42 * frost) * bloom;
+        c.rotate(t * (0.52 + p.bright * 0.62) + p.phase);
+        c.globalAlpha = (0.20 + 0.52 * frostAmt) * Math.min(1, t * 0.9);
         c.drawImage(this.sprites.flake, -sz / 2, -sz / 2, sz, sz);
         c.restore();
       }
     }
 
+    /* Daisy Moving Golden-Hour Sunbeam Pool (Video 6!) */
     if (kind === 'daisy_dusk') {
-      const dusk = 0.5 + 0.5 * Math.sin(t * 0.44 - 0.7);
+      const dusk = 0.5 + 0.5 * Math.sin(t * 0.44 - 0.9);
       const gx = w * (0.5 + 0.26 * Math.sin(t * 0.44));
       const gy = h * (0.36 + 0.14 * Math.cos(t * 0.31));
-      const rad = Math.min(w, h) * 0.55;
+      const rad = Math.min(w, h) * 0.56;
       const g = c.createRadialGradient(gx, gy, 0, gx, gy, rad);
-      g.addColorStop(0, dusk > 0.5 ? 'rgba(255, 178, 72, 0.18)' : 'rgba(210, 228, 255, 0.12)');
+      g.addColorStop(0, dusk > 0.5 ? 'rgba(255, 178, 72, 0.20)' : 'rgba(210, 228, 255, 0.14)');
       g.addColorStop(1, 'rgba(0,0,0,0)');
       c.globalAlpha = bloom;
       c.fillStyle = g;
       c.fillRect(0, 0, w, h);
     }
 
+    /* Interactive Pointer Stardust Trail */
     if (this.trail.length) {
       c.globalCompositeOperation = 'screen';
       for (let i = this.trail.length - 1; i >= 0; i--) {
@@ -1285,26 +1438,92 @@ class BotanicalRenderer {
     }
   }
 
-  captureInto(targetCanvas) {
+  /* Composites the ENTIRE Right Plate (dark aura, frame, labels, backdrop, WebGL flower, atmosphere)
+     onto an offscreen canvas so the 3D curved page flip matches the live right page 1:1! */
+  captureFullPlate(targetCanvas, plateIndex) {
     if (!targetCanvas || !this.ch) return false;
-    const w = Math.max(2, Math.round(this.canvas.width * 0.75));
-    const h = Math.max(2, Math.round(this.canvas.height * 0.75));
-    if (targetCanvas.width !== w || targetCanvas.height !== h) {
-      targetCanvas.width = w;
-      targetCanvas.height = h;
-    }
+    const rightEl = this.canvas.closest('.page-right');
+    const stageEl = this.canvas.parentElement;
+    const rr = rightEl ? rightEl.getBoundingClientRect() : stageEl.getBoundingClientRect();
+    const sr = stageEl.getBoundingClientRect();
+
+    const w = Math.max(256, Math.min(768, Math.round(rr.width * 1.35)));
+    const h = Math.max(256, Math.min(1024, Math.round(rr.height * 1.35)));
+    targetCanvas.width = w;
+    targetCanvas.height = h;
+    const sx = w / Math.max(1, rr.width);
+    const sy = h / Math.max(1, rr.height);
+
     try {
       if (this.gl) this.renderWebGL();
       const ctx = targetCanvas.getContext('2d');
       ctx.clearRect(0, 0, w, h);
-      if (this.backdrop) ctx.drawImage(this.backdrop, 0, 0, w, h);
-      ctx.drawImage(this.canvas, 0, 0, w, h);
-      ctx.drawImage(this.atmosphere, 0, 0, w, h);
+
+      /* 1. Plate dark velvet background + species aura */
+      const bg = ctx.createRadialGradient(w * 0.5, h * 0.98, 0, w * 0.5, h * 0.98, h * 0.95);
+      bg.addColorStop(0, this.ch.night);
+      bg.addColorStop(0.75, '#06070b');
+      bg.addColorStop(1, '#06070b');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const aura = ctx.createRadialGradient(w * 0.5, h * 0.42, 0, w * 0.5, h * 0.42, w * 0.72);
+      aura.addColorStop(0, this.ch.aura);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, w, h);
+
+      /* 2. Composite live 3-canvas art stage into exact bounding rectangle */
+      const ox = (sr.left - rr.left) * sx;
+      const oy = (sr.top - rr.top) * sy;
+      const sw = sr.width * sx;
+      const sh = sr.height * sy;
+      if (this.backdrop) ctx.drawImage(this.backdrop, ox, oy, sw, sh);
+      ctx.drawImage(this.canvas, ox, oy, sw, sh);
+      ctx.drawImage(this.atmosphere, ox, oy, sw, sh);
+
+      /* 3. Gilded plate frame + corner accents */
+      const pad = 16 * sx;
+      ctx.strokeStyle = 'rgba(214, 192, 156, 0.22)';
+      ctx.lineWidth = Math.max(1, sx);
+      ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+
+      const cLen = 16 * sx;
+      ctx.strokeStyle = 'rgba(223, 192, 140, 0.72)';
+      ctx.lineWidth = Math.max(1.3, 1.5 * sx);
+      ctx.beginPath();
+      ctx.moveTo(pad, pad + cLen); ctx.lineTo(pad, pad); ctx.lineTo(pad + cLen, pad);
+      ctx.moveTo(w - pad - cLen, h - pad); ctx.lineTo(w - pad, h - pad); ctx.lineTo(w - pad, h - pad - cLen);
+      ctx.stroke();
+
+      /* 4. Plate header & footer labels */
+      const num = String((plateIndex ?? 0) + 1).padStart(2, '0');
+      ctx.fillStyle = 'rgba(216, 206, 192, 0.80)';
+      ctx.font = `600 ${Math.round(9 * sx)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(`PLATE ${num}`, 32 * sx, 28 * sy);
+
+      ctx.fillStyle = 'rgba(232, 214, 202, 0.88)';
+      ctx.font = `italic ${Math.round(14.5 * sx)}px Georgia, serif`;
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(this.ch.latin, 32 * sx, h - 24 * sy);
+
+      ctx.fillStyle = 'rgba(216, 206, 192, 0.75)';
+      ctx.font = `600 ${Math.round(8.5 * sx)}px ui-monospace, monospace`;
+      ctx.textAlign = 'right';
+      ctx.fillText('LIVE STUDY', w - 32 * sx, h - 26 * sy);
+
       return true;
     } catch {
       return false;
     }
   }
+}
+
+function smoothstepJS(edge0, edge1, x) {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
 }
 
 window.BotanicalRenderer = BotanicalRenderer;

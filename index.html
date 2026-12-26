@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0d0c10">
-<meta name="description" content="Herbarium of Light — An interactive, GPU-accelerated botanical atlas of ten luminous flowers forged from mathematics, shaders, and light.">
+<meta name="theme-color" content="#0a090d">
+<meta name="description" content="Herbarium of Light — An interactive, GPU-accelerated botanical atlas of ten luminous flowers forged from mathematics, shaders, and realistic 3D book physics.">
 <title>Herbarium of Light — A Living Botanical Atlas</title>
-<link rel="stylesheet" href="./styles.css?v=6">
+<link rel="stylesheet" href="./styles.css?v=7">
 </head>
 <body>
 <div class="ambient-aura" aria-hidden="true"></div>
@@ -15,7 +15,7 @@
   <a href="#" class="brand" aria-label="Herbarium of Light, first flower">
     <span class="brand-seal" aria-hidden="true">✳</span>
     <span class="brand-wordmark">HERBARIUM<span class="brand-light"> OF LIGHT</span></span>
-    <span class="brand-edition" aria-hidden="true">VOL. II</span>
+    <span class="brand-edition" aria-hidden="true">VOL. III</span>
   </a>
   <div class="masthead-actions">
     <button class="pill-btn" id="autoTour" type="button" aria-pressed="false" title="Toggle hands-free exhibition tour">
@@ -49,7 +49,7 @@
             <p class="latin" id="latin">Rosa × hybrida</p>
             <h1 id="flowerName">Rose</h1>
             <p class="epigraph" id="epigraph">Some things unfold slowly.</p>
-            <p class="description" id="description">A constellation of velvet petals, opening one layer at a time.</p>
+            <p class="description" id="description">Velvet rosettes emerge from luminous lace outlines, one layer at a time.</p>
           </div>
 
           <div class="study-frame">
@@ -61,7 +61,7 @@
             <div class="detail-rule"></div>
             <div class="details-grid">
               <div><span>Geometry</span><strong id="geometry">Golden-angle rosette</strong></div>
-              <div><span>Choreography</span><strong id="motion">Layered unfurling</strong></div>
+              <div><span>Choreography</span><strong id="motion">Lace-to-velvet unfurling</strong></div>
             </div>
           </div>
 
@@ -78,7 +78,7 @@
         <div class="plate-frame" aria-hidden="true"></div>
         <div class="plate-header">
           <span id="plateNumber">PLATE 01</span>
-          <span class="plate-hint">DRAG TO ORBIT · SCROLL TO ZOOM</span>
+          <span class="plate-hint">DRAG PLATE TO ORBIT · DRAG EDGE TO TURN</span>
         </div>
 
         <div class="art-stage" id="artStage">
@@ -93,37 +93,21 @@
             <div class="timeline-fill" id="timelineFill"></div>
             <div class="timeline-thumb" id="timelineThumb"></div>
           </div>
-          <span class="phase-label" id="phaseLabel">TRACING</span>
+          <span class="phase-label" id="phaseLabel">LACE TRACE</span>
         </div>
 
         <div class="plate-footer">
           <span id="plateTitle">Rosa × hybrida</span>
           <span class="live-indicator"><i></i> <span id="modeLabel">LIVE STUDY</span></span>
         </div>
-        <button class="page-corner" id="cornerNext" aria-label="Turn to next flower" type="button"><span>↗</span></button>
+        <button class="page-corner" id="cornerNext" aria-label="Peel or turn to next flower" type="button" title="Click or drag to turn page"><span>↗</span></button>
       </section>
 
       <!-- BOOK SPINE -->
       <div class="book-spine" aria-hidden="true"></div>
 
-      <!-- PERSISTENT ZERO-LAG GPU 3D PAGE-TURN LEAF -->
-      <div class="turn-leaf" id="turnLeaf" aria-hidden="true">
-        <div class="turn-face turn-front" id="turnFront">
-          <div class="turn-art-layer" id="turnFrontArt">
-            <canvas id="turnFrontCanvas"></canvas>
-            <span class="turn-plate-label" id="turnFrontLabel"></span>
-          </div>
-          <div class="turn-paper-layer paper" id="turnFrontPaper"></div>
-          <div class="turn-lighting"></div>
-        </div>
-        <div class="turn-face turn-back" id="turnBack">
-          <div class="turn-art-layer" id="turnBackArt">
-            <span class="turn-plate-label" id="turnBackLabel"></span>
-          </div>
-          <div class="turn-paper-layer paper" id="turnBackPaper"></div>
-          <div class="turn-lighting"></div>
-        </div>
-      </div>
+      <!-- DEDICATED REALISTIC 3D CURVED WEBGL PAGE-FLIP OVERLAY -->
+      <canvas id="flipCanvas" class="flip-canvas" aria-hidden="true"></canvas>
 
     </article>
   </div>
@@ -182,10 +166,11 @@
 
 <div id="screenReaderStatus" class="sr-only" role="status" aria-live="polite"></div>
 
-<script src="./chapters.js?v=6"></script>
-<script src="./geometry.js?v=6"></script>
-<script src="./renderer.js?v=6"></script>
-<script src="./study.js?v=6"></script>
-<script src="./app.js?v=6"></script>
+<script src="./chapters.js?v=7"></script>
+<script src="./geometry.js?v=7"></script>
+<script src="./renderer.js?v=7"></script>
+<script src="./study.js?v=7"></script>
+<script src="./pageflip.js?v=7"></script>
+<script src="./app.js?v=7"></script>
 </body>
 </html>

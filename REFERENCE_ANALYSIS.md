@@ -1,21 +1,10 @@
-# Technical Architecture & Reference Synthesis (Vol. II)
+# Vol. III Engineering & Video-Reveal Synthesis
 
-This upgrade synthesizes procedural botanical shader, lighting, and choreography techniques observed across ten generative floral animation studies into an original, real-time WebGL + Canvas 2D browser engine:
+## 1. Multi-Act Procedural Reveal Pipeline (`geometry.js` + `renderer.js`)
+- **Act I (Drawing & Atmosphere):** Stems (`kind=1`), pleated paper cones (`kind=3`), and satin ribbons (`kind=4`) draw progressively along `vUv.x` with a Gaussian comet spark (`growSpark`). Species-specific opening cues (Full Moon for Sakura, Kraft/Blush cones for Sunflower/Peony, shooting heart ribbons for Orchid, swirling floret galaxy for Lavender, frozen crystal water for Lotus) set the scene first.
+- **Act II (Neon Lace Wireframe):** Petals (`kind=0`) unfurl first with near-black velvet interiors and crisp luminous `edge + tip + fresnel` lace contours.
+- **Act III (Radial Velvet Ignition & Thaw/Vortex):** A glowing radial wavefront (`fillFront`) floods from root to tip, igniting subsurface core glow (`uCoreColor`), fine veins, opalescence, or Lotus's bottom-to-top golden thaw seam.
 
-| Chapter | Signature Visual Effect | GPU / Engine Implementation |
-|---|---|---|
-| **Rose** | Recessed warm core + silk energy threads | Subsurface radial `uCoreColor` glow + foreground orbiting silk trajectories with glint beads |
-| **Lily** | Luminous vein wave propagation | Fragment shader traveling exponential wave modulated by procedural branching veins |
-| **Sunflower** | Swirling golden pollen assembling into seed discs | Golden-angle phyllotactic octahedron seeds (`Mesh.gem`) + eased converging pollen swarm |
-| **Sakura** | Moonlit translucent bouquet + drifting petal storm | Pre-baked textured Full Moon backdrop + pleated violet wrap + 3D tumbling petal sprite storm |
-| **Lavender** | Vortex cloud spiraling into whorled stalks | Per-floret cloud start positions (`aClosed`) + vertex shader `FLY_SPIN` rotational convergence |
-| **Tulip** | Opalescent pearlescent sheen + breathing cups | Dynamic 4-stop `opalPalette` fresnel iridescence + sinusoidal vertex chalice expansion |
-| **Daisy** | Smooth day-to-dusk moving light pool | Animated key-light direction + world-space exponential light pool interpolating dawn ↔ dusk |
-| **Orchid** | Flowing luminous silk ribbons with traveling pulses | Procedural layered heart-ribbon backdrop with exponential traveling glow beads + magenta rim reflection |
-| **Peony** | Ruffled blush petals unfolding with warm rim shine | 7-layer ruffled concentric shells + subsurface core bloom + warm linen wrapping |
-| **Lotus** | Frost-to-warm-gold alchemy + crystal flakes | Smoothstep shader crossfade between silver-cyan frost crystals and rose-gold core + 6-arm snowflake sprites |
-
-## Performance Engineering
-
-1. **Zero-Lag Animation:** Removed the 29 ms frame cap, disabled `preserveDrawingBuffer`, replaced `ctx.shadowBlur` with pre-baked radial/star/petal/snowflake offscreen sprites, and switched tiny seeds/florets from 32-triangle spheres to 8-triangle octahedrons.
-2. **Zero-Lag Page Flip:** Replaced per-turn DOM cloning and `sketchStudy()` redraws with a persistent GPU `#turnLeaf`, pre-uploaded `vboPool` GPU buffers, and compositor-only `rotateY` + lighting-sweep `opacity` keyframes.
+## 2. Flexible 3D Book Page-Flip Physics (`pageflip.js`)
+- Uses constant arc-length integration across 26×16 grid segments anchored at the spine (`x=0, z=0`) so paper width stays invariant (`1.000`) with zero stretching or table clipping (`z >= 0`).
+- Diagonal corner phase skew lifts the outer bottom corner first like a real thumb turn, while a dedicated shadow pass projects soft lift, landing, and spine-crease shadows onto the underlying spread.

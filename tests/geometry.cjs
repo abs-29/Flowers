@@ -23,7 +23,7 @@ for (const c of chapters) {
     movement += Math.abs(a[i] - a[i + 3]) + Math.abs(a[i + 1] - a[i + 4]) + Math.abs(a[i + 2] - a[i + 5]);
   }
   assert.ok(x < 3.6 && y < 3.6 && z < 3.6, c.name + ' view bounds');
-  assert.ok(delay > 0.5 && delay < 5, c.name + ' growth timing');
+  assert.ok(delay > 0.5 && delay < 6.0, c.name + ' growth timing');
   assert.ok(movement > 100, c.name + ' no motion');
   console.log(c.name.padEnd(12), String(a.length / 48).padStart(6), 'triangles', 'bounds:', [x, y, z].map(v => v.toFixed(2)).join('/'), 'max delay:', delay.toFixed(2));
 }

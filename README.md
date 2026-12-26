@@ -1,10 +1,8 @@
-# Herbarium of Light — Vol. II
+# Herbarium of Light — Vol. III
 
-A living, GPU-accelerated botanical atlas featuring **ten procedural 3D luminous flowers** inside an interactive editorial book. Every petal, vein, seed disc, satin ribbon, and light atmosphere is generated mathematically in real time with WebGL shaders—zero external 3D models, videos, images, or build steps required.
+A living, GPU-accelerated botanical atlas featuring **ten procedural 3D luminous flowers** inside an interactive hardcover book with a **real-time WebGL flexible curved 3D page-flip engine**.
 
 ## Run locally
-
-Serve this directory with any static HTTP server:
 
 ```sh
 python -m http.server 8000
@@ -12,30 +10,14 @@ python -m http.server 8000
 
 Open `http://localhost:8000` in a modern browser with WebGL enabled. Ready for instant static deployment on **GitHub Pages** or **Vercel**.
 
-## What's New in Vol. II
+## What's New in Vol. III
 
-- **Locked 60/120 FPS WebGL Engine:** Removed artificial frame throttling, added vertex-shader pre-bloom clipping, pre-uploaded persistent GPU VBO caching (instant `<0.1 ms` chapter swaps), and adaptive DPR scaling.
-- **Quarter-Resolution Filmic Bloom Pipeline:** Multi-pass separable Gaussian glow + ACES filmic tone mapping for radiant petals, neon ASCII highlights, and velvet shadow preservation.
-- **Zero-Lag 3D Page Turns:** Replaced dynamic DOM cloning with a single persistent, compositor-only GPU 3D turning leaf (`transform` + `opacity` sweep) and lightweight pre-allocated canvas capture.
-- **10 Distinct Species Shaders & Atmospheres:**
-  - **Rose & Peony:** Subsurface warm core glow, sunlit rim highlights, and orbiting luminous silk threads.
-  - **Lily:** Traveling bioluminescent vein pulses from throat to petal tips.
-  - **Sunflower:** High-efficiency phyllotactic diamond seed disc, kraft wrap, and converging golden pollen swarm.
-  - **Sakura:** Rising textured Full Moon backdrop, moonlit pleated wrap, violet satin bow, and tumbling 3D petal storm.
-  - **Lavender:** GPU spiral vortex assembly (`FLY_SPIN`) whirling hundreds of lilac florets onto bending stalks.
-  - **Tulip:** Dynamic opalescent pearlescent iridescence and organic breathing chalice motion.
-  - **Daisy:** Living day-to-dusk moving golden-hour light pool with champagne satin bow.
-  - **Orchid:** Flowing luminous magenta silk ribbons with traveling light pulses behind bilateral blooms.
-  - **Lotus:** Crystalline frost-to-warm-gold shader alchemy with rotating 6-arm snowflakes and concentric water ripples.
-- **Interactive Gallery Controls:**
-  - **3 Visual Shader Modes:** High-DPI 16-level **ASCII**, smooth **Silk**, and glowing **Contour**.
-  - **Interactive 3D Orbit & Zoom:** Drag anywhere on the plate to orbit in 3D, scroll to zoom, double-click to reset.
-  - **Bloom Timeline Scrubber:** Scrub freely between `TRACING`, `UNFURLING`, `RADIANCE`, and `FULL BLOOM`.
-  - **Showcase Mode:** Hands-free exhibition tour automatically stepping through all 10 plates.
-  - **Keyboard Shortcuts:** `←` / `→` to turn pages, `Space` to pause, `R` to replay, `M` to cycle shader modes.
-
-## Validation
-
-```sh
-node tests/geometry.cjs
-```
+- **Video-Authentic Multi-Act Reveal Choreography:**
+  - **Progressive Tip-to-Tip Drawing:** Stems, leaves, pleated wrapping paper, and satin ribbon loops physically draw along their curves (`vUv.x`) with a blazing comet leading spark instead of uniformly scaling.
+  - **Dark-Interior Neon Lace → Radial Color Flood:** Petals emerge first as razor-sharp dark-interior glowing wireframe lace, followed by a luminous paint wavefront sweeping radially from the heart to the petal tips.
+  - **Bespoke 10-Species Reveals:** Staggered hero-first blooms across Rose, Lily, Sunflower (kraft cone first → converging golden pollen swarm), Sakura (rising full moon → twigs → branchwise bloom → front & back petal storm), Lavender (galaxy cloud → `FLY_SPIN` vortex lock-in), Tulip (opalescent iridescence + breathing chalices), Daisy (vertical bud burst + day-to-dusk light pool), Orchid (shooting comet-headed neon silk heart ribbons), Peony (folded blush paper first → 7-layer ruffled unfurling), and Lotus (frozen silver-cyan ice bloom → sweeping golden-rose thaw wave).
+  - **Razor-Sharp High-Contrast ASCII Mode:** Deep dark void between luminous terminal characters plus velvety Silk and glowing Contour modes.
+- **Truly Realistic 3D Curved Book Page Flip (`pageflip.js`):**
+  - Replaced rigid flat CSS `rotateY` slabs with a dedicated **26×16 inextensible flexible WebGL paper mesh**.
+  - Features **diagonal bottom-corner lead**, realistic aerodynamic arch & cushioned settling, exact 3D vertex normals, overhead gallery lamp **specular curl sheen**, spine gutter occlusion, and **dynamic soft cast shadows** projected onto the underlying left & right pages.
+  - **Interactive Hover Corner Peel** (hover bottom-right corner to lift the real 3D paper corner) and **Physical Drag-to-Turn** (grab either outer edge of the book to curl & flip pages by hand).
