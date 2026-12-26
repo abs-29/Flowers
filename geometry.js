@@ -389,7 +389,12 @@ function buildKoi3D(mesh, len, width, height, orbitR, angleOffset, orbitY, varia
     return [(0.47-u*.94)*len, Math.sin(a)*height*g*(Math.sin(a)>0?1.09:.90), Math.cos(a)*width*g];
   };
   patch(42,24,(u,v)=>surface(u,v),(u,v)=>koiColor(u,v));
-  // Peduncle overlaps caudal root. Root is smaller than hull girth at x=-.43L.
+  // A closed caudal peduncle bridges the rounded hull and the twisted fan.
+  // Its overlap stays visible even when the fan is nearly edge-on.
+  patch(14,16,(u,v)=>{
+    const a=v*TAU,g=.24*(1-u)+.10*u;
+    return [(-.382-u*.171)*len,Math.sin(a)*height*g,Math.cos(a)*width*(g+.035)];
+  },(u,v)=>koiColor(.89+.08*u,v));
   patch(24,22,(u,v)=>{
     const k=(v-.5)*2,fork=1-.37*Math.exp(-k*k*7)*Math.pow(u,1.65);
     const y=k*height*(.14+1.32*Math.pow(u,.83)) + .045*height*Math.sin(k*TAU+u*5)*u;
