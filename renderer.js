@@ -511,7 +511,7 @@ class BotanicalRenderer {
     this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     try {
-      this.worker = new Worker('./geometry-worker.js?v=11');
+      this.worker = new Worker('./geometry-worker.js?v=12');
       this.worker.onmessage = ({ data }) => {
         const job = this.jobs.get(data.id);
         if (!job) return;
@@ -857,7 +857,7 @@ class BotanicalRenderer {
 
   load(ch, vertices, initialTime = null) {
     this.ch = ch;
-    this.time = initialTime !== null ? initialTime : (this.reduced ? 6.5 : .18);
+    this.time = initialTime !== null ? initialTime : (this.reduced ? 8.4 : .08);
     this.last = performance.now();
     this.view = [0, 0];
     this.dragOrbit = [0, 0];
@@ -907,7 +907,8 @@ class BotanicalRenderer {
   }
 
   replay() {
-    this.time = this.reduced ? 6.5 : .12;
+    this.time = this.reduced ? 8.4 : .035;
+    this.matureNotified=false;this.cameraDirty=true;
     this.last = performance.now();
     this.draw(true);
   }
@@ -952,7 +953,7 @@ class BotanicalRenderer {
       }
       const cameraMoving=this.cameraDirty||Math.abs(this.dragOrbit[0]-this.targetOrbit[0])>.002||Math.abs(this.dragOrbit[1]-this.targetOrbit[1])>.002||Math.abs(this.zoom-this.targetZoom)>.002||Math.abs(this.view[0]-this.pointer[0])>.005||Math.abs(this.view[1]-this.pointer[1])>.005;
       if(living||cameraMoving){this.cameraDirty=false;this.draw(false);if(this.onTimeUpdate)this.onTimeUpdate(this.time);}
-      if(this.time>=6.2&&!this.matureNotified){this.matureNotified=true;this.onMatureFrame?.();}
+      if(this.time>=8.4&&!this.matureNotified){this.matureNotified=true;this.onMatureFrame?.();}
     }
     requestAnimationFrame(this.tick);
   }
@@ -1029,10 +1030,19 @@ class BotanicalRenderer {
     this.dragOrbit[1]=lerp(this.dragOrbit[1],this.targetOrbit[1],.13);
     this.zoom=lerp(this.zoom,this.targetZoom,.13);
     const pan=[this.dragOrbit[0]*.15+this.view[0]*.009,this.dragOrbit[1]*.16+this.view[1]*.009];
-    const ok=this.gl&&this.cinematic?this.cinematic.draw(this.ch,w,h,this.time,this.zoom,pan,!this.reduced,this.mode,this.glyphTex,w/Math.max(1,this.canvas.clientWidth)):
-      this.soft?CinematicPlates.paint(this.soft,img,0,0,w,h,this.time,pan,this.zoom):false;
+    const ready=()=>{this.cameraDirty=true;if(!this.turning)this.draw(true);};
+    let ok=false,usingBackdrop=false;
+    if(this.gl&&this.cinematic)ok=this.cinematic.draw(this.ch,w,h,this.time,this.zoom,pan,!this.reduced,this.mode,this.glyphTex,w/Math.max(1,this.canvas.clientWidth),ready);
+    else{
+      const key=CinematicPlates.variantKey(this.ch.id,this.mode),id=img===CinematicPlates.get(this.ch.id,4)?this.ch.id:key;
+      const formation=FormationCache.get(id);
+      const context=this.soft||this.backCtx;usingBackdrop=!this.soft;
+      if(this.gl&&usingBackdrop){this.gl.clearColor(0,0,0,0);this.gl.clear(this.gl.COLOR_BUFFER_BIT|this.gl.DEPTH_BUFFER_BIT);}
+      if(context&&formation)ok=FormationCache.paint2D(context,formation,img,0,0,w,h,this.time,pan,this.zoom,!this.reduced);
+      else if(context){context.clearRect(0,0,w,h);context.fillStyle='#06090c';context.fillRect(0,0,w,h);FormationCache.prepare(id,img).then(ready).catch(console.warn);ok=true;}
+    }
     if(!ok)return false;
-    this.backCtx?.clearRect(0,0,w,h);
+    if(!usingBackdrop)this.backCtx?.clearRect(0,0,w,h);
     this.drawCinematicAir(w,h);
     return true;
   }
@@ -1040,7 +1050,7 @@ class BotanicalRenderer {
   drawCinematicAir(w,h){
     const c=this.overlay,t=this.time;
     c.clearRect(0,0,w,h);
-    if(this.reduced||!this.particles||this.mode===1||this.mode===2)return;
+    if(this.reduced||t<6.85||!this.particles||this.mode===1||this.mode===2)return;
     const kind=this.ch.type, scale=Math.min(w,h)/520;
     if(!['phoenix','sakura','jellyfish','spider_lily','lotus_koi','koi','lavender'].includes(kind))return;
     c.save();

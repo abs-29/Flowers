@@ -1,5 +1,5 @@
 'use strict';
-importScripts('./geometry.js?v=11');
+importScripts('./geometry.js?v=12');
 self.onmessage = ({ data: { id, chapter } }) => {
   try {
     const vertices = BotanicalGeometry.build(chapter);

@@ -1,4 +1,4 @@
-# Herbarium of Light — Volume VII
+# Herbarium of Light — Volume VIII
 An original interactive living atlas in a cream archival book. Ten original, detailed reference artworks with scene-specific GPU image-space movement, plus ten interactive 3D WebGL studies. All art assets are local; no external runtime libraries or artwork downloads.
 
 ## Run
@@ -9,7 +9,14 @@ node tests/v6.cjs
 ```
 Open http://localhost:8000. All ten deep links are retained.
 
-## Vol. VII — Cinematic reference edition
+## Vol. VIII — Pixel Atelier
+- Each source pixel has its own deterministic 16-bit landing time and destination. Visible particles retain the source RGB and move along smooth GPU trajectories, then the aligned source texel appears only at its own arrival time.
+- Artwork-specific object regions give the stems, petals, leaves, moon, koi anatomy, wings, tail, tentacles, branches and accessories different assembly schedules. The environment resolves last. Regions are authored image-space masks, not independently modeled photoreal 3D objects.
+- An 8.4-second reversible timeline and worker-generated metadata. Full-size frames track every source pixel, with a density cap on moving sprites on narrow screens; dark/background pixels are resolved by the per-pixel map. Reduced motion bypasses construction; a 2D fallback uses the same map.
+- Individual styles replay their own construction. Turning a chapter resumes playback and starts a fresh build, even after the previous plate was scrubbed. The original 3D Bloom is preserved.
+- Run `node tests/v8.cjs` (requires ImageMagick) to verify the actual decoded image RGB, mapping, timing, and individual region counts for all fourteen source assets.
+
+## Vol. VII — Cinematic reference foundation
 - Uses the actual ten concept-art panels from the earlier visual specification, extracted without retouching and encoded as local WebP assets. The default Cinematic mode preserves their proportions, photographic detail, and composition, with a dark palette-matched matte.
 - Per-plate image-space motion fields: rose breathing/ribbon, lily and rippling water, koi ring/deformation and aquatic shimmer, moonflower glow, jellyfish bell/tentacles, phoenix feather flex/embers, sakura breeze, lavender stalk sway, butterfly wing flex/iridescence, lotus/pond ripples.
 - This photo-based mode is an animated 2.5D image study; it is not a freely rotatable photoreal 3D mesh. Drag pans and zooms the artwork. 3D Bloom retains the original orbiting meshes. Velvet, ASCII and Crystal Lace are reference-image studies, with the four original style examples used where they match Rose and Moonflower. Other chapters derive their style from the same detailed image using shader-based tone, glyph and edge/lattice rendering.

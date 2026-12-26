@@ -42,7 +42,7 @@
   const modeBtns = [...document.querySelectorAll('.mode-btn')];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isMobile = () => matchMedia('(max-width: 780px)').matches;
-  const BLOOM_SPAN = 6.2;
+  const BLOOM_SPAN = FormationData.DURATION;
 
   const renderer = new BotanicalRenderer(
     $('flowerCanvas'),
@@ -84,7 +84,7 @@
     const isPhoto=mode!==3;
     book.classList.toggle('cinematic-mode',isPhoto);
     document.querySelector('.plate-hint').textContent=isPhoto?'Drag to pan · Turn at edge':'Drag to orbit · Turn at edge';
-    $('artStage').setAttribute('aria-label',isPhoto?'Animated reference artwork. Arrow keys pan; plus and minus zoom.':'Interactive 3D sculpture. Arrow keys orbit; plus and minus zoom.');
+    $('artStage').setAttribute('aria-label',isPhoto?'Pixel-by-pixel animated construction. Arrow keys pan; plus and minus zoom.':'Interactive 3D sculpture. Arrow keys orbit; plus and minus zoom.');
   }
   const idle=(fn)=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:400}):setTimeout(fn,40);
   const reduceQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -147,7 +147,7 @@
     $('notesGeometry').textContent=c.geometry;
     $('notesMotion').textContent=detail[1];
     sketchStudy($('notesStudy'),c);
-    renderer.canvas.setAttribute('aria-label',mode!==3?`Animated detailed reference artwork of ${c.name}. ${detail[0]}`:`Animated 3D procedural ${c.name} sculpture. ${detail[0]}`);
+    renderer.canvas.setAttribute('aria-label',mode!==3?`Particle-by-particle construction of ${c.name}. ${detail[0]}`:`Animated 3D procedural ${c.name} sculpture. ${detail[0]}`);
     $('rightPage').setAttribute('aria-label',`${c.name} — ${c.category} living plate`);modePresentation();
   }
 
@@ -158,7 +158,7 @@
     showPreview(i,vertices);
     renderer.load(c, vertices, startT);
     if (paused) {
-      renderer.time = 6.2;
+      renderer.time = BLOOM_SPAN;
       renderer.draw(true);
     }
     renderer.setPause(paused);
@@ -171,11 +171,11 @@
     timelineFill.style.transform = `scaleX(${pct.toFixed(4)})`;
     timelineThumb.style.left = (pct * 100).toFixed(1) + '%';
     timelineTrack.setAttribute('aria-valuenow', String(Math.round(pct * 100)));
-    $('elapsed').textContent='0:'+String(Math.floor(Math.min(t,BLOOM_SPAN))).padStart(2,'0')+' / 0:06';
+    $('elapsed').textContent='0:'+String(Math.floor(Math.min(t,BLOOM_SPAN))).padStart(2,'0')+' / 0:'+String(Math.floor(BLOOM_SPAN)).padStart(2,'0');
     const preview=$('introPreview');if(mode!==3||t>.9){preview.hidden=true;}else {preview.hidden=false;preview.style.opacity=String(.30*(1-Math.min(1,t/.9)));}
 
     let label = paused ? 'STILL STUDY' : 'ALIVE';
-    if(mode!==3){if(t<1.25)label='EMERGE';else if(t<3.2)label='AWAKEN';else if(t<5.6)label='MOTION';}
+    if(mode!==3){if(t<1.25)label='PARTICLES';else if(t<3.05)label='STRUCTURE';else if(t<6.35)label='ASSEMBLY';else if(t<BLOOM_SPAN)label='DETAIL';}
     else if(t<1.25)label='TRACE';else if(t<3.2)label='UNFOLD';else if(t<5.6)label=CHAPTERS[current]?.type==='lotus_koi'?'THAW':'SETTLE';
     timelineTrack.setAttribute('aria-valuetext',Math.round(pct*100)+'%, '+label.toLowerCase());
     if (phaseLabel.textContent !== label) phaseLabel.textContent = label;
@@ -270,6 +270,7 @@
     i = Number(i);
     if (!Number.isInteger(i) || i < 0 || i >= total || i === current || busy) return;
     if(autoTour&&!opts.tour)setAutoTour(false);
+    if(paused)setPaused(false); // Every new plate starts its own construction.
     clearTimeout(tourTimer);
 
     const existingPeel = (peelState && peelState.targetIdx === i) ? peelState : null;
@@ -338,7 +339,7 @@
         applyTheme(i);
         renderer.mode=mode;
         showPreview(i,vertices);
-        renderer.load(CHAPTERS[i], vertices, .18);
+        renderer.load(CHAPTERS[i], vertices, reduceQuery.matches?BLOOM_SPAN:.035);
       } else {
         setText(i);
       }
@@ -357,9 +358,9 @@
         renderer.setTurning(false);
         finishChapter(i, vertices, { skipText: true, skipArtwork: true });
         renderer.setPause(paused);
-        if (paused) { renderer.time = 6.2; renderer.draw(true);syncTimeline(6.2); }
+        if (paused) { renderer.time = BLOOM_SPAN; renderer.draw(true);syncTimeline(BLOOM_SPAN); }
       } else {
-        setArtwork(i, vertices, 0);
+        setArtwork(i, vertices, reduceQuery.matches?BLOOM_SPAN:0);
         flipper.hide();
         renderer.setTurning(false);
         finishChapter(i, vertices, { skipText: true, skipArtwork: true });
@@ -400,7 +401,7 @@
     if (dir > 0) {
       applyTheme(targetIdx);
       renderer.mode=mode;showPreview(targetIdx,nextVertices);
-      renderer.load(CHAPTERS[targetIdx], nextVertices, .18);
+      renderer.load(CHAPTERS[targetIdx], nextVertices, reduceQuery.matches?BLOOM_SPAN:.035);
       swappedArt = true;
     } else {
       setText(targetIdx);
@@ -552,14 +553,21 @@
     else scheduleTour();
   }
 
-  function setShaderMode(newMode) {
-    if(busy)return;mode = Number(newMode);
-    flipper.cinematic=mode!==3;flipper.photoMode=mode;renderer.setMode(mode);flipper.plateCache.clear();setText(current);syncTimeline(renderer.time);if(renderer.time>=6.2)idle(cacheCurrent);
-    modeBtns.forEach(btn => {
-      const active = Number(btn.dataset.mode) === mode;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
+  let styleRequest=0;
+  async function setShaderMode(newMode) {
+    const requested=Number(newMode),request=++styleRequest,chapter=CHAPTERS[current];
+    if(busy||requested===mode)return;
+    if(requested!==3){
+      try{const key=CinematicPlates.variantKey(chapter.id,requested),img=await CinematicPlates.load(key);await FormationCache.prepare(key,img);}
+      catch(err){console.warn('Style formation preparation failed',err);return;}
+    }
+    if(request!==styleRequest||busy||chapter!==CHAPTERS[current])return;
+    if(autoTour)setAutoTour(false);
+    if(paused)setPaused(false);
+    mode=requested;flipper.cinematic=mode!==3;flipper.photoMode=mode;
+    flipper.plateCache.clear();renderer.mode=mode;renderer.replay();
+    setText(current);syncTimeline(renderer.time);
+    modeBtns.forEach(btn=>{const active=Number(btn.dataset.mode)===mode;btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active));});
   }
 
   function scrubTo(t) {
