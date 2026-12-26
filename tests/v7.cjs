@@ -15,9 +15,10 @@ for(const img of [{naturalWidth:764,naturalHeight:508},{naturalWidth:508,natural
   assert.ok(Math.abs(w*fx/(h*fy)-img.naturalWidth/img.naturalHeight)<1e-9,'Photo stretched');
  }
 }
+for(const [id,mode] of [['rose',0],['moonflower',0],['moonflower',1],['moonflower',2]])assert.ok(fs.existsSync(path.join(root,plates.url(plates.variantKey(id,mode)))));
 const html=read('index.html'),app=read('app.js'),renderer=read('renderer.js');
 assert.ok(html.includes('data-mode="4"'));assert.ok(html.indexOf('cinematic.js')<html.indexOf('renderer.js'));
-assert.ok(app.includes('let mode = 4'));assert.ok(renderer.includes('this.mode===4&&this.renderCinematic()'));
-assert.ok(renderer.includes('this.mode===4){if(!this.renderCinematic()'));
-assert.ok(renderer.includes('CinematicPlates.load(ch.id)'));assert.ok(read('pageflip.js').includes('CinematicPlates.paint'));
+assert.ok(app.includes('let mode = 4'));assert.ok(renderer.includes('this.mode!==3&&this.renderCinematic()'));
+assert.ok(renderer.includes('this.mode!==3){if(!this.renderCinematic()'));
+assert.ok(renderer.includes('CinematicPlates.prepare(ch.id)'));assert.ok(read('pageflip.js').includes('CinematicPlates.paint'));
 console.log('PASS: ten real reference assets, correct aspect ratios, cinematic default, preload and snapshot integration.');

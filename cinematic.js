@@ -5,9 +5,12 @@
 (() => {
 const ids=['rose','spider-lily','koi','moonflower','jellyfish','phoenix','sakura','lavender','butterfly','lotus-koi'];
 const cache=new Map();
+const variants={rose:{0:'rose-velvet'},moonflower:{0:'moonflower-velvet',1:'moonflower-ascii',2:'moonflower-lace'}};
+const variantKey=(id,mode)=>variants[id]?.[mode]||id;
+const valid=[...ids,...Object.values(variants).flatMap(Object.values)];
 const url=id=>'./assets/art/'+id+'.webp';
 function load(id){
-  if(!ids.includes(id))return Promise.reject(Error('Unknown cinematic plate'));
+  if(!valid.includes(id))return Promise.reject(Error('Unknown cinematic plate'));
   if(cache.has(id))return cache.get(id).promise;
   const img=new Image(), entry={img,ready:false};
   entry.promise=new Promise((resolve,reject)=>{
@@ -17,7 +20,8 @@ function load(id){
   });
   cache.set(id,entry);return entry.promise;
 }
-function get(id){const item=cache.get(id);return item?.ready?item.img:null;}
+function get(id,mode=4){const item=cache.get(variantKey(id,mode));return item?.ready?item.img:cache.get(id)?.ready?cache.get(id).img:null;}
+function prepare(id){return Promise.all([load(id),...Object.values(variants[id]||{}).map(v=>load(v).catch(()=>null))]).then(a=>a[0]);}
 function fit(w,h,img){
   // Optically preserve the whole wide composition; no stretching. Square
   // plates almost fill the portrait frame, with only slight edge cropping.
@@ -46,6 +50,10 @@ void main(){vUv=vec2(aQuad.x*.5+.5,.5-aQuad.y*.5);gl_Position=vec4(aQuad,0.,1.);
 const photoFS = `
 precision mediump float;
 uniform sampler2D uImage;
+uniform sampler2D uGlyphTex;
+uniform vec2 uResolution;
+uniform float uPhotoMode;
+uniform float uPixel;
 uniform vec2 uFrame;
 uniform vec2 uPan;
 uniform float uTime;
@@ -100,7 +108,7 @@ void main(){
     // rather than shifting independently disconnected fins.
     vec2 p=q-.5; p.x*=1.48;float r=length(p);
     float ring=exp(-pow((r-.37)/.28,2.));
-    p=rotate2(p,M*ring*(.13*sin(t*.69)+.035*sin(t*1.74)));
+    p=rotate2(p,M*ring*(.24*sin(t*.69)+.048*sin(t*1.74)));
     q=vec2(p.x/1.48,p.y)+.5;
     q.x+=M*.011*sin(q.y*16.+t*2.4)*ring;
     q.y+=M*.009*sin(q.x*19.-t*1.8)*ring;
@@ -166,14 +174,48 @@ void main(){
   vec3 col=src(q);
   float edge=min(min(base.x,1.-base.x),min(base.y,1.-base.y));
   float visible=smoothstep(-.012,.025,edge);
-  vec2 cp=clamp(base,vec2(.12),vec2(.88));
-  vec3 surround=(src(cp+vec2(.12,.0))+src(cp-vec2(.12,.0))+src(cp+vec2(.0,.12))+src(cp-vec2(.0,.12)))*.25;
+  vec2 cover=uFrame/min(uFrame.x,uFrame.y);
+  vec2 cp=(vUv-.5)/cover+.5;
+  // Large, low-frequency soft light from a cover-fit sample: no repeated
+  // edge-column streaks or stretched image edges on the tall mount.
+  vec3 surround=(src(cp+vec2(.22,.12))+src(cp-vec2(.22,.12))+src(cp+vec2(-.22,.12))+src(cp-vec2(-.22,.12))+src(cp+vec2(.0,.25))+src(cp-vec2(.0,.25))+src(cp+vec2(.28,0.))+src(cp-vec2(.28,0.)))*.125;
   float halo=exp(-pow((vUv.y-.5)*2.6,2.));
-  vec3 matte=surround*(.095+.10*halo)+vec3(.012,.016,.020);
+  vec3 matte=surround*(.085+.11*halo)+vec3(.009,.013,.017);
   col*=1.+M*(light+caustic);
   col+=M*tint*max(0.,light)*lum(col)*.13;
+  if(uPhotoMode>.5&&uPhotoMode<1.5){
+    // Reference-derived ASCII: readable, screen-aligned glyphs sampled at
+    // cell centres. Dark background remains genuinely dark.
+    float cellSize=max(4.4,5.3*uPixel);
+    vec2 cells=vUv*uResolution/cellSize;
+    vec2 cellCenter=(floor(cells)+.5)*cellSize/uResolution;
+    vec2 cellQ=q+(cellCenter-vUv)/max(uFrame*uZoom,vec2(.01));
+    vec3 cc=src(cellQ);
+    float l=pow(lum(cc),.68);
+    float level=floor(clamp(l*16.,0.,15.99));
+    vec2 glyphUv=(vec2(level,mod(floor(cells.y),2.))+fract(cells))/vec2(16.,2.);
+    float ink=smoothstep(.16,.58,texture2D(uGlyphTex,glyphUv).r);
+    col=vec3(.84,.91,.89)*ink*clamp(l*1.55,0.,1.);
+    matte*=.24;
+  }else if(uPhotoMode>1.5&&uPhotoMode<2.5){
+    // Crystal: optical contours and a fine triangular lattice follow the
+    // *original photograph* rather than a low-poly flower silhouette.
+    vec2 px=vec2(.0025);
+    float e=length(vec2(lum(src(q+vec2(px.x,0.)))-lum(src(q-vec2(px.x,0.))),lum(src(q+vec2(0.,px.y)))-lum(src(q-vec2(0.,px.y)))));
+    float brightness=lum(col);
+    vec2 g=q*vec2(27.,21.);
+    float dx=abs(fract(g.x+.5)-.5),dy=abs(fract(g.y+.5)-.5),dd=abs(fract(g.x+g.y+.5)-.5);
+    float lattice=1.-smoothstep(.013,.056,min(dx,min(dy,dd)));
+    float mask=smoothstep(.055,.27,brightness+max(col.r,max(col.g,col.b))*.22);
+    float contour=smoothstep(.013,.13,e);
+    vec3 crystal=mix(vec3(.42,.60,.82),vec3(.95,.86,.74),clamp(brightness*1.4,0.,1.));
+    col=col*.18+crystal*(contour*.68+lattice*.21*mask)*(.75+.25*sin(q.y*10.-t*.83));
+    matte*=.34;
+  }else if(uPhotoMode<.5){
+    // Velvet: deeper creases and rich natural color, no neon edge wash.
+    col=pow(max(col,vec3(0.)),vec3(1.16))*1.10;
+  }
   float reveal=.53+.47*smoothstep(0.,1.9,t);
-  // Deep, subtle photographic lighting reveal, not an artificial neon shader.
   col*=reveal;
   col=mix(matte,col,visible);
   gl_FragColor=vec4(clamp(col,0.,1.),1.);
@@ -185,13 +227,13 @@ class CinematicRenderer {
     this.gl=gl; this.disableAttributes=disableAttributes;this.textures=new Map();
     this.program=link(gl,photoVS,photoFS);
     this.pos=gl.getAttribLocation(this.program,'aQuad');
-    this.u={};for(const n of ['uImage','uFrame','uPan','uTime','uZoom','uScene','uMotion'])this.u[n]=gl.getUniformLocation(this.program,n);
+    this.u={};for(const n of ['uImage','uGlyphTex','uResolution','uPhotoMode','uPixel','uFrame','uPan','uTime','uZoom','uScene','uMotion'])this.u[n]=gl.getUniformLocation(this.program,n);
     this.quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.quad);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
   }
-  texture(ch,img){
+  texture(key,img){
     const gl=this.gl;
-    if(this.textures.has(ch.id)){const hit=this.textures.get(ch.id);this.textures.delete(ch.id);this.textures.set(ch.id,hit);return hit;}
+    if(this.textures.has(key)){const hit=this.textures.get(key);this.textures.delete(key);this.textures.set(key,hit);return hit;}
     const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
@@ -199,19 +241,25 @@ class CinematicRenderer {
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    this.textures.set(ch.id,tex);
+    this.textures.set(key,tex);
     while(this.textures.size>4){const key=this.textures.keys().next().value;gl.deleteTexture(this.textures.get(key));this.textures.delete(key);}
     return tex;
   }
-  draw(ch,w,h,t,zoom,pan,motion){
-    const img=get(ch.id);if(!img||w<2||h<2)return false;
+  draw(ch,w,h,t,zoom,pan,motion,mode,glyph,pixel){
+    const img=get(ch.id,mode);if(!img||w<2||h<2)return false;
     const gl=this.gl;gl.viewport(0,0,w,h);
     gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
     for(const attr of this.disableAttributes)if(attr>=0)gl.disableVertexAttribArray(attr);
     gl.useProgram(this.program);
     gl.bindBuffer(gl.ARRAY_BUFFER,this.quad);
     gl.enableVertexAttribArray(this.pos);gl.vertexAttribPointer(this.pos,2,gl.FLOAT,false,0,0);
-    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.texture(ch,img));
+    gl.activeTexture(gl.TEXTURE0);
+    const key=variantKey(ch.id,mode),special=key!==ch.id&&cache.get(key)?.ready;
+    gl.bindTexture(gl.TEXTURE_2D,this.texture(special?key:ch.id,img));
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,glyph);
+    gl.uniform1i(this.u.uGlyphTex,1);gl.uniform2f(this.u.uResolution,w,h);
+    gl.uniform1f(this.u.uPhotoMode,special?4:mode);gl.uniform1f(this.u.uPixel,pixel);
+    gl.activeTexture(gl.TEXTURE0);
     const f=fit(w,h,img);gl.uniform2f(this.u.uFrame,f[0],f[1]);
     gl.uniform2f(this.u.uPan,pan[0],pan[1]);
     gl.uniform1f(this.u.uZoom,zoom);gl.uniform1f(this.u.uTime,Math.min(t,10000));
@@ -220,6 +268,6 @@ class CinematicRenderer {
     gl.enable(gl.DEPTH_TEST);return true;
   }
 }
-window.CinematicPlates={load,get,url,paint,ids,fit};
+window.CinematicPlates={load,prepare,get,url,paint,ids,fit,variantKey};
 window.CinematicRenderer=CinematicRenderer;
 })();

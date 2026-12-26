@@ -478,7 +478,7 @@ class BookPageFlip {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(chapter.latin, w * 0.5, h * 0.5);
-    const ref=this.cinematic&&window.CinematicPlates?.get(chapter.id);
+    const ref=this.cinematic&&window.CinematicPlates?.get(chapter.id,this.photoMode);
     if(ref){
       CinematicPlates.paint(ctx,ref,16,30,w-32,h-91);
       ctx.fillStyle='rgba(232,214,202,.88)';ctx.font='italic 14px Georgia, serif';ctx.textAlign='left';

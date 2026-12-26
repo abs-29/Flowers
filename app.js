@@ -57,7 +57,7 @@
   let busy = false;
   let paused = false;
   let mode = 4; /* Cinematic reference; 3D studies remain available */
-  flipper.cinematic=true;
+  flipper.cinematic=true;flipper.photoMode=mode;
   let autoTour = false;
   let tourTimer = null;
   let scrubbing = false;
@@ -81,7 +81,7 @@
     if(item){item.style.backgroundImage='url("'+CinematicPlates.url(CHAPTERS[i].id)+'")';item.classList.add('ready');}
   }
   function modePresentation(){
-    const isPhoto=mode===4;
+    const isPhoto=mode!==3;
     book.classList.toggle('cinematic-mode',isPhoto);
     document.querySelector('.plate-hint').textContent=isPhoto?'Drag to pan · Turn at edge':'Drag to orbit · Turn at edge';
     $('artStage').setAttribute('aria-label',isPhoto?'Animated reference artwork. Arrow keys pan; plus and minus zoom.':'Interactive 3D sculpture. Arrow keys orbit; plus and minus zoom.');
@@ -97,7 +97,7 @@
     return cv;
   };
   function showPreview(i,vertices){
-    const p=$('introPreview');if(mode===4){p.hidden=true;referenceThumb(i);return;}
+    const p=$('introPreview');if(mode!==3){p.hidden=true;referenceThumb(i);return;}
     const cv=thumbFor(i,vertices);
     p.width=cv.width;p.height=cv.height;p.getContext('2d').drawImage(cv,0,0);p.hidden=false;
     p.style.opacity='.30';
@@ -135,7 +135,7 @@
     flowerNameEl.textContent = c.name;
     flowerNameEl.classList.toggle('long-title', c.name.length > 14);
     epigraphEl.textContent = c.line;
-    const detail=mode===4?cinematicCopy[i]:[c.description,c.motion];
+    const detail=mode!==3?cinematicCopy[i]:[c.description,c.motion];
     descEl.textContent = detail[0];
     formulaEl.textContent = c.formula;
     geometryEl.textContent = c.geometry;
@@ -147,7 +147,7 @@
     $('notesGeometry').textContent=c.geometry;
     $('notesMotion').textContent=detail[1];
     sketchStudy($('notesStudy'),c);
-    renderer.canvas.setAttribute('aria-label',mode===4?`Animated detailed reference artwork of ${c.name}. ${detail[0]}`:`Animated 3D procedural ${c.name} sculpture. ${detail[0]}`);
+    renderer.canvas.setAttribute('aria-label',mode!==3?`Animated detailed reference artwork of ${c.name}. ${detail[0]}`:`Animated 3D procedural ${c.name} sculpture. ${detail[0]}`);
     $('rightPage').setAttribute('aria-label',`${c.name} — ${c.category} living plate`);modePresentation();
   }
 
@@ -172,10 +172,10 @@
     timelineThumb.style.left = (pct * 100).toFixed(1) + '%';
     timelineTrack.setAttribute('aria-valuenow', String(Math.round(pct * 100)));
     $('elapsed').textContent='0:'+String(Math.floor(Math.min(t,BLOOM_SPAN))).padStart(2,'0')+' / 0:06';
-    const preview=$('introPreview');if(mode===4||t>.9){preview.hidden=true;}else {preview.hidden=false;preview.style.opacity=String(.30*(1-Math.min(1,t/.9)));}
+    const preview=$('introPreview');if(mode!==3||t>.9){preview.hidden=true;}else {preview.hidden=false;preview.style.opacity=String(.30*(1-Math.min(1,t/.9)));}
 
     let label = paused ? 'STILL STUDY' : 'ALIVE';
-    if(mode===4){if(t<1.25)label='EMERGE';else if(t<3.2)label='AWAKEN';else if(t<5.6)label='MOTION';}
+    if(mode!==3){if(t<1.25)label='EMERGE';else if(t<3.2)label='AWAKEN';else if(t<5.6)label='MOTION';}
     else if(t<1.25)label='TRACE';else if(t<3.2)label='UNFOLD';else if(t<5.6)label=CHAPTERS[current]?.type==='lotus_koi'?'THAW':'SETTLE';
     timelineTrack.setAttribute('aria-valuetext',Math.round(pct*100)+'%, '+label.toLowerCase());
     if (phaseLabel.textContent !== label) phaseLabel.textContent = label;
@@ -207,7 +207,7 @@
 
   function prefetchNeighbors(i) {
     renderer.keep([CHAPTERS[i], CHAPTERS[i + 1], CHAPTERS[i - 1]]);
-    idle(()=>{for(const j of [i-1,i+1])if(CHAPTERS[j]){flipper.getPaperCanvas(CHAPTERS[j],j,total);renderer.prepare(CHAPTERS[j]).then(v=>{if(mode===4)referenceThumb(j);else thumbFor(j,v);}).catch(()=>{});}});
+    idle(()=>{for(const j of [i-1,i+1])if(CHAPTERS[j]){flipper.getPaperCanvas(CHAPTERS[j],j,total);renderer.prepare(CHAPTERS[j]).then(v=>{if(mode!==3)referenceThumb(j);else thumbFor(j,v);}).catch(()=>{});}});
   }
 
   function scheduleTour() {
@@ -554,7 +554,7 @@
 
   function setShaderMode(newMode) {
     if(busy)return;mode = Number(newMode);
-    flipper.cinematic=mode===4;renderer.setMode(mode);flipper.plateCache.clear();setText(current);syncTimeline(renderer.time);if(renderer.time>=6.2)idle(cacheCurrent);
+    flipper.cinematic=mode!==3;flipper.photoMode=mode;renderer.setMode(mode);flipper.plateCache.clear();setText(current);syncTimeline(renderer.time);if(renderer.time>=6.2)idle(cacheCurrent);
     modeBtns.forEach(btn => {
       const active = Number(btn.dataset.mode) === mode;
       btn.classList.toggle('active', active);

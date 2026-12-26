@@ -696,7 +696,7 @@ class BotanicalRenderer {
   }
 
   prepare(ch) {
-    const photo=CinematicPlates.load(ch.id).catch(()=>null);
+    const photo=CinematicPlates.prepare(ch.id).catch(()=>null);
     const withPhoto=work=>Promise.all([work,photo]).then(([vertices])=>vertices);
     if (this.cache.has(ch.id)) { const hit=this.cache.get(ch.id);this.cache.delete(ch.id);this.cache.set(ch.id,hit);return withPhoto(hit); }
     const compute = () => new Promise((resolve,reject) => setTimeout(() => {try{resolve(BotanicalGeometry.build(ch))}catch(e){reject(e)}}, 0));
@@ -1021,7 +1021,7 @@ class BotanicalRenderer {
   }
 
   renderCinematic(){
-    const img=CinematicPlates.get(this.ch.id),w=this.canvas.width,h=this.canvas.height;
+    const img=CinematicPlates.get(this.ch.id,this.mode),w=this.canvas.width,h=this.canvas.height;
     if(!img||w<2||h<2)return false;
     this.view[0]=lerp(this.view[0],this.pointer[0],.075);
     this.view[1]=lerp(this.view[1],this.pointer[1],.075);
@@ -1029,7 +1029,7 @@ class BotanicalRenderer {
     this.dragOrbit[1]=lerp(this.dragOrbit[1],this.targetOrbit[1],.13);
     this.zoom=lerp(this.zoom,this.targetZoom,.13);
     const pan=[this.dragOrbit[0]*.15+this.view[0]*.009,this.dragOrbit[1]*.16+this.view[1]*.009];
-    const ok=this.gl&&this.cinematic?this.cinematic.draw(this.ch,w,h,this.time,this.zoom,pan,!this.reduced):
+    const ok=this.gl&&this.cinematic?this.cinematic.draw(this.ch,w,h,this.time,this.zoom,pan,!this.reduced,this.mode,this.glyphTex,w/Math.max(1,this.canvas.clientWidth)):
       this.soft?CinematicPlates.paint(this.soft,img,0,0,w,h,this.time,pan,this.zoom):false;
     if(!ok)return false;
     this.backCtx?.clearRect(0,0,w,h);
@@ -1040,7 +1040,7 @@ class BotanicalRenderer {
   drawCinematicAir(w,h){
     const c=this.overlay,t=this.time;
     c.clearRect(0,0,w,h);
-    if(this.reduced||!this.particles)return;
+    if(this.reduced||!this.particles||this.mode===1||this.mode===2)return;
     const kind=this.ch.type, scale=Math.min(w,h)/520;
     if(!['phoenix','sakura','jellyfish','spider_lily','lotus_koi','koi','lavender'].includes(kind))return;
     c.save();
@@ -1074,7 +1074,7 @@ class BotanicalRenderer {
 
   draw(force = false) {
     if (!this.data || !this.ch || (this.turning && !force)) return;
-    if(this.mode===4&&this.renderCinematic())return;
+    if(this.mode!==3&&this.renderCinematic())return;
     this.drawBackdrop();
     if (this.gl) this.renderWebGL();
     else if (this.soft) this.drawSoft();
@@ -1468,7 +1468,7 @@ class BotanicalRenderer {
     const sy = h / Math.max(1, rr.height);
 
     try {
-      if(this.mode===4){if(!this.renderCinematic()&&this.gl)this.renderWebGL();}
+      if(this.mode!==3){if(!this.renderCinematic()&&this.gl)this.renderWebGL();}
       else if (this.gl) this.renderWebGL();
       const ctx = targetCanvas.getContext('2d');
       ctx.clearRect(0, 0, w, h);

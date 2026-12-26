@@ -12,7 +12,7 @@ Open http://localhost:8000. All ten deep links are retained.
 ## Vol. VII — Cinematic reference edition
 - Uses the actual ten concept-art panels from the earlier visual specification, extracted without retouching and encoded as local WebP assets. The default Cinematic mode preserves their proportions, photographic detail, and composition, with a dark palette-matched matte.
 - Per-plate image-space motion fields: rose breathing/ribbon, lily and rippling water, koi ring/deformation and aquatic shimmer, moonflower glow, jellyfish bell/tentacles, phoenix feather flex/embers, sakura breeze, lavender stalk sway, butterfly wing flex/iridescence, lotus/pond ripples.
-- This photo-based mode is an animated 2.5D image study; it is not a freely rotatable photoreal 3D mesh. Drag pans and zooms the artwork. 3D Bloom, Velvet 3D, ASCII and Crystal Lace retain the original orbiting meshes.
+- This photo-based mode is an animated 2.5D image study; it is not a freely rotatable photoreal 3D mesh. Drag pans and zooms the artwork. 3D Bloom retains the original orbiting meshes. Velvet, ASCII and Crystal Lace are reference-image studies, with the four original style examples used where they match Rose and Moonflower. Other chapters derive their style from the same detailed image using shader-based tone, glyph and edge/lattice rendering.
 - Page curl captures the reference plate; index thumbnails use the original images. Image textures and VBOs are bounded, and reduced motion suppresses ambient displacement.
 
 ## Vol. VI foundation
