@@ -173,7 +173,7 @@ function stem(mesh, base, tip, bend, delay = 0, r = 0.032, resU = 16, resV = 7, 
   return center;
 }
 
-function leaf(mesh, start, angle, length, width, bend, delay, depth = 0.05, leafPal = blade) {
+function leaf(mesh, start, angle, length, width, bend, delay, depth = 0.05, leafPal = blade, detailed=false) {
   const heading = [Math.cos(angle), Math.sin(angle), depth];
   const side = norm([-heading[1], heading[0], 0.1]);
   const form = (u, v) => {
@@ -199,7 +199,17 @@ function leaf(mesh, start, angle, length, width, bend, delay, depth = 0.05, leaf
     const vein = Math.exp(-Math.abs(v - 0.5) * 22) + 0.14 * Math.cos(34 * u + Math.abs(v - 0.5) * 12);
     return mix(leafPal[0], leafPal[2], clamp(0.26 + 0.46 * Math.sin(PI * u) + vein * 0.26));
   };
-  mesh.patch(16, 8, form, tint, closed, delay, 1, [1.0, 1.0]);
+  mesh.patch(detailed?34:16,detailed?20:8,form,tint,closed,delay,1,[1,1]);
+  if(detailed){
+    const veinShade=(u,v)=>[.25+.10*u,.48+.16*u,.27+.08*u];
+    const raised=(u,v)=>add(form(clamp(u),clamp(v)),[0,0,.004]);
+    mesh.patch(32,3,(u,v)=>raised(u,.5+(v-.5)*.022),veinShade,(u,v)=>closed(u,.5),delay+.12,1);
+    for(let i=0;i<7;i++)for(const side of [-1,1]){
+      const root=.13+i*.104;
+      mesh.patch(12,2,(u,v)=>raised(root+.10*u+.036*Math.sin(u*PI),.5+side*(.46*u)+(v-.5)*.012),
+        veinShade,()=>closed(root,.5),delay+.18+i*.035,1);
+    }
+  }
 }
 
 function petal(mesh, base, s, rx, ry, opt, pal, delay, seed) {
@@ -247,32 +257,36 @@ function petal(mesh, base, s, rx, ry, opt, pal, delay, seed) {
   mesh.patch(res[0], res[1], (u, v) => place(u, v, 1), tone, (u, v) => place(u, v, 0), delay, 0, opt.tex ?? [1, 1]);
 }
 
+/* Individually curled rose petals. Each is its own 3D surface, with a
+   narrower attachment, cupped shoulders, asymmetrical reflex and scalloped rim.
+   The rings overlap in a staggered phyllotactic arrangement, not concentric discs. */
 function shell(mesh, base, s, rx, ry, angle, outer, root, height, spread, depth, ruffle, pal, delay, seed, res) {
-  const random = rng(seed), phase = random() * TAU;
-  const tilt = (random() - 0.5) * 0.25, twist = (random() - 0.5) * 0.25;
-  const bias = (randomBias(seed) - 0.5) * 0.13;
-  const f = (u, v, op) => {
-    const k = v * 2 - 1, edge = Math.pow(Math.abs(k), 3);
-    const wide = Math.pow(Math.sin(u * PI * 0.48), 0.67);
-    const a = angle + spread * k * (0.24 + 0.76 * wide) + twist * u;
-    const reflex = Math.pow(u, 4.5);
-    const scallop = ruffle * (Math.cos(k * 9.5 + phase) + 0.45 * Math.cos(k * 18.5 - phase)) * Math.pow(u, 2.9);
-    const rimShape = 1 - 0.18 * Math.pow(Math.abs(k), 2.1) * reflex + 0.048 * Math.sin(k * 2.8 + phase) * reflex;
-    const r = root + (outer - root) * Math.sin(u * PI * 0.56) * rimShape + scallop;
-    const z = height + depth * Math.sin(u * PI * 0.76) + 0.056 * edge * Math.sin(u * PI * 0.8) - depth * 0.48 * reflex + tilt * k * u + (scallop * 0.72) + 0.075 * Math.sin(k * 2.7 + phase) * reflex + 0.046 * Math.cos(k * PI) * Math.sin(u * PI);
-    const ca = Math.cos(a), sa = Math.sin(a);
-    const open = [r * ca, r * sa, z];
-    const rClosed = root + outer * 0.12 * u;
-    const closed = [rClosed * ca, rClosed * sa, height + depth * 0.65 + outer * 0.68 * u];
-    return add(base, mul(rotate(mix(closed, open, op), rx, ry), s));
+  const random=rng(seed),phase=random()*TAU;
+  const tilt=(random()-.5)*.23, twist=(random()-.5)*.34;
+  const reflex=.12+random()*.11, irregular=.022+random()*.021;
+  const f=(u,v,op)=>{
+    const k=v*2-1,side=Math.abs(k), tip=Math.pow(u,6);
+    const broad=Math.pow(Math.sin(PI*u*.49),.69);
+    // One lobed, rounded petal, with the outer edge flaring toward the viewer.
+    const az=angle+spread*k*(.15+.85*broad)+twist*u*u;
+    const scallop=(Math.sin(k*6.7+phase)*.64+Math.cos(k*12.8-phase)*.36)*ruffle*tip;
+    const radial=outer*(Math.sin(u*PI*.49)**1.18)*(1-.12*side**3*tip)+root*(1-u)+scallop;
+    const edgeCup=.15*side**2*Math.sin(PI*u*.90);
+    const ridge=.019*Math.sin(7.2*k+u*4.8+phase)*Math.sin(PI*u);
+    const crown=height+depth*(1-Math.cos(u*PI*.56))-.10*depth*tip+edgeCup+ridge
+                  +tilt*k*u+irregular*Math.sin(k*4.3+phase)*tip-reflex*tip*(.6+.4*Math.cos(k*PI));
+    const open=[radial*Math.cos(az),radial*Math.sin(az),crown];
+    const compact=root+.12*outer*u;
+    const closed=[compact*Math.cos(angle+spread*k*.28),compact*Math.sin(angle+spread*k*.28),height+.25+outer*.71*u];
+    return add(base,mul(rotate(mix(closed,open,op),rx,ry),s));
   };
-  const tone = (u, v) => {
-    const k = v * 2 - 1, edge = Math.pow(Math.abs(k), 6.5);
-    const striation = Math.sin(v * 95 + u * 3 + phase) * 0.028;
-    const t = clamp(0.08 + 0.68 * Math.pow(u, 0.85) + 0.13 * edge + 0.055 * Math.sin(PI * u) + striation + bias);
-    return t < 0.5 ? mix(pal[0], pal[1], t * 2) : mix(pal[1], pal[2], (t - 0.5) * 2);
+  const tone=(u,v)=>{
+    const k=v*2-1, edge=Math.pow(Math.abs(k),7);
+    const rib=.032*Math.cos(v*103+u*8+phase)*Math.sin(PI*u);
+    const t=clamp(.08+.68*u+.20*edge+.085*Math.sin(PI*u)+rib+(randomBias(seed)-.5)*.10);
+    return t<.5?mix(pal[0],pal[1],t*2):mix(pal[1],pal[2],(t-.5)*2);
   };
-  mesh.patch(res[0], res[1], (u, v) => f(u, v, 1), tone, (u, v) => f(u, v, 0), delay, 0, [1, 1]);
+  mesh.patch(res[0],res[1],(u,v)=>f(u,v,1),tone,(u,v)=>f(u,v,0),delay,0,[1,1]);
 }
 
 function sphere(mesh, pos, scale, pal, delay, closed = pos, kind = 2, res = [7, 6]) {
@@ -723,29 +737,29 @@ function flower(mesh, ch, head, index) {
 
   switch (ch.type) {
     case 'rose': {
-      const layers = 7;
-      for (let l = 0; l < layers; l++) {
-        const t = l / (layers - 1);
-        const n = Math.round(lerp(7, 3, t));
-        const outer = lerp(1.04, 0.18, Math.pow(t, 0.90));
-        const root = lerp(0.045, 0.006, t);
-        const height = lerp(-0.21, 0.34, t);
-        const depth = lerp(0.50, 0.24, t);
-        const res = s > 0.75 ? [31, 22] : [18, 12];
-        for (let j = 0; j < n; j++) {
-          const a = phase + j * TAU / n + l * 1.16 + (rr() - 0.5) * 0.13;
-          shell(
-            mesh, p, s, rx, ry, a,
-            outer * (0.88 + rr() * 0.20), root,
-            height + (rr() - 0.5) * 0.12,
-            PI / n * (1.60 + rr() * 0.24),
-            depth * (0.90 + rr() * 0.18),
-            0.045, pal, delay + (layers-1-l) * 0.15 + (j / n) * 0.16,
-            ch.seed + index * 1371 + l * 811 + j * 91, res
-          );
+      // Seven staggered layers: guards curl outward, middle petals overlap,
+      // smaller upright petals wrap a compact spiral heart.
+      const rings=[
+        [6,1.13,-.30,.42,1.69],
+        [6,.98,-.255,.54,1.83],
+        [5,.83,-.185,.64,1.80],
+        [5,.66,-.115,.70,1.81],
+        [4,.49,-.025,.73,1.89],
+        [3,.335,.065,.73,1.92],
+        [3,.205,.145,.60,2.02]
+      ];
+      for(let l=0;l<rings.length;l++){
+        const [n,outer,height,depth,span]=rings[l];
+        for(let j=0;j<n;j++){
+          const a=phase+j*TAU/n+l*golden*.56+(rr()-.5)*.095;
+          shell(mesh,p,s,rx,ry,a,outer*(.94+rr()*.10),.027*(1-l/8),
+            height+(rr()-.5)*.052,PI/n*span*(.95+rr()*.10),
+            depth*(.95+rr()*.105),.033, pal,
+            delay+(rings.length-1-l)*.21+(j/n)*.16,
+            ch.seed+index*1371+l*811+j*91,l<3?[32,24]:[26,19]);
         }
       }
-      sphere(mesh, local([0,0,0.16]), [s*0.20,s*0.20,s*0.20], [pal[0],pal[1]], delay+0.24, p, 2, [9,8]);
+      sphere(mesh,local([0,0,.24]),[s*.062,s*.062,s*.16],[pal[0],pal[1]],delay+.18,p,2,[10,9]);
       if (s > 0.55) {
         for (let j = 0; j < 5; j++) {
           petal(mesh, local([0, 0, -0.13]), s, rx, ry, {
@@ -902,6 +916,16 @@ function build(ch) {
     const sDelay = stemBaseDelay + i * (ch.type === 'sakura' ? 0.055 : 0.12);
     const path = stem(mesh, base, tip, (i % 2 ? -1 : 1) * (0.20 + 0.30 * r()), sDelay, ch.type === 'sakura' ? 0.028 : ch.type==='rose'?.046:.032, 16, 7, leafPal);
 
+    if(ch.type==='rose'){
+      for(let k=0;k<4;k++){
+        const base=path(.18+k*.125),side=k%2?1:-1;
+        mesh.patch(13,7,(u,v)=>{
+          const a=v*TAU,rad=.034*Math.pow(1-u,.85);
+          return [base[0]+side*.115*u+rad*Math.cos(a),base[1]+.04*u-.105*u*u,
+            base[2]+rad*Math.sin(a)];
+        },(u)=>mix(blade[1],blade[2],.32+.30*u),()=>base,sDelay+.22+k*.15,1);
+      }
+    }
     const leafCount = ch.type === 'rose' ? 2 : ch.type === 'spider_lily' ? 1 : ch.type === 'sakura' ? 1 : ch.type === 'moonflower' ? (i===0?2:1) : ch.type==='lotus_koi'?0:3;
     for (let j = 0; j < leafCount; j++) {
       const t = (ch.type==='rose'?.24+.24*j:ch.type==='moonflower'?.19+.20*j:.30+.26*j) + (r() - 0.5) * 0.04;
@@ -914,7 +938,7 @@ function build(ch) {
         0.07 + 0.06 * r(),
         sDelay + 0.40 + j * 0.14,
         0.10 * (left ? -1 : 1),
-        leafPal
+        leafPal, ch.type==='rose'
       );
     }
     flower(mesh, ch, head, i);

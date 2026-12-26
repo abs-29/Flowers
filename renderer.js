@@ -472,6 +472,11 @@ varying vec4 vParticle;`)
   vec3 offset=vec3(cos(turn)*radius, sin(turn*1.13)*radius*.70,
                     sin(turn)*radius*.92);
   if(kind>.5&&kind<1.5){offset.x*=.36;offset.z*=.45;offset.y-=.36;}
+  if(uEffect<.5&&kind<.5){
+    offset*=vec3(.71,.65,.74);
+    offset.y-=.43*(.5+.5*seed);
+    offset.z+=.16;
+  }
   if(kind>6.5&&kind<7.5){offset*=.63;offset.y-=.30;}
   if(kind>4.5&&kind<5.5){offset*=.74;}
   p+=remain*offset+sin(progress*3.14159265)*vec3(.13*sin(angle),.18*cos(angle),.15);
@@ -481,7 +486,8 @@ varying vec4 vParticle;`)
   vec3 view = spinYX(p, uYaw, uPitch);`)
  .replace('vNormal = normal;',`
   float size = mix(1.72,2.28,fract(seed*31.17));
-  size *= mix(.88,1.15,aParticle.w);
+  size *= mix(.88,1.17,clamp(aParticle.w,0.,1.));
+  if(uEffect<.5&&kind<.5){size*=.85+.20*step(1.5,aParticle.w);}
   if(kind>6.5&&kind<7.5)size*=.71;
   if(kind>7.5&&kind<8.5)size*=.85;
   if(kind>.5&&kind<1.5)size*=1.06;
@@ -522,11 +528,15 @@ void main(){
  if(vKind<.5){
    col+=base*(rim*.27+vein*.15+edge*.20+pow(u,5.0)*.32);
    if(uEffect<.5){
-     float ridge=max(edge,pow(u,7.0));
-     float shade=.35+.65*lit;
-     vec3 rose=mix(vec3(.24,.014,.075),vec3(1.0,.34,.56),smoothstep(.03,.93,u));
-     col=rose*shade*(.84+.16*facing);
-     col=mix(col,vec3(1.,.70,.84),vParticle.z*(.22+ridge*.43)+ridge*.18);
+     float ridge=max(edge,pow(u,12.0));
+     float key=.28+.72*abs(dot(n,normalize(vec3(-.48,.60,.72))));
+     float cavity=.22+.78*smoothstep(.10,.88,u);
+     float isRim=step(1.5,vParticle.z);
+     float row=clamp(vParticle.z,0.,1.);
+     vec3 rose=mix(vec3(.18,.006,.041),vec3(.97,.23,.47),smoothstep(.04,.94,u));
+     col=rose*(.40+.60*key)*cavity + vec3(.38,.045,.135)*rim*.27;
+     col=mix(col,vec3(1.,.49,.69),row*(.17+.31*ridge));
+     col=mix(col,vec3(1.,.87,.94),isRim*.64+ridge*.12);
    }
    if(uEffect>2.5&&uEffect<3.5){
      float ray=pow(.5+.5*cos(v*31.4159),12.0);
@@ -535,7 +545,7 @@ void main(){
    }
  }
  if(vKind>.5&&vKind<1.5){
-    if(vColor.g>vColor.r*1.22&&vColor.g>vColor.b*1.0){col=mix(col,vec3(.20,.55,.36),.32);col*=.80;if(uEffect<.5)col=mix(col,vec3(.65,.23,.42),.60);}
+    if(vColor.g>vColor.r*1.22&&vColor.g>vColor.b*1.0){col=mix(col,vec3(.20,.55,.36),.32);col*=.80;if(uEffect<.5){col=mix(col,vec3(.65,.29,.42),.34);col+=vec3(.15,.08,.11)*vein;}}
     else if(uEffect>.5&&uEffect<1.5&&vColor.r>vColor.g*1.35){col=mix(col,vec3(1.,.15,.25),.66);}
     else if(uEffect>4.5&&uEffect<5.5){col=mix(col,vec3(1.,.43,.09),.20);}
  }
@@ -554,9 +564,9 @@ void main(){
  float spark=pow(.5+.5*sin(vParticle.w*173.0+uTime*(1.25+vParticle.w)),14.0);
  col=mix(col,vec3(1.0,.96,.91),spark*.28+vParticle.y*.13);
  col=clamp(col,0.0,1.0);
- float curve=vParticle.z;
+ float curve=clamp(vParticle.z,0.,1.);
  float alpha=mix(.37,.89,curve);
- if(uEffect<.5&&vKind<.5)alpha=mix(.24,.83,curve);
+ if(uEffect<.5&&vKind<.5)alpha=mix(.41,.88,curve)*(.75+.25*step(1.5,vParticle.z));
  if(vKind>5.5&&vKind<6.5)alpha*=mix(.56,.95,rim);
  if(vKind>6.5&&vKind<7.5)alpha*=.95;
  if(uMode>1.5&&uMode<2.5){
@@ -567,7 +577,7 @@ void main(){
  alpha*=mix(1.0,.70,vParticle.y);
  if(uPointPass>.5){
     if(curve<.5 && vParticle.w>.29)discard;
-    alpha*=.027*exp(-rr*3.0);
+    alpha*=(uEffect<.5?.048:.027)*exp(-rr*3.0);
     gl_FragColor=vec4(col,alpha);
  }else{
     if(ascii){float idx=5.0+floor(vParticle.w*10.0);
@@ -594,8 +604,10 @@ void main(){
  vec3 col=pow(max(vColor,vec3(.001)),vec3(.45));
  float alpha=.14+.18*outline;
  if(vKind<.5&&uEffect<.5){
-    col=mix(vec3(.95,.25,.51),vec3(1.,.81,.91),outline*.76+pow(u,3.0)*.15);
-    alpha=.20+.37*outline;
+    float border=step(1.5,vParticle.z);
+    col=mix(vec3(.78,.16,.39),vec3(1.,.84,.94),outline*.75+pow(u,3.0)*.17);
+    col=mix(col,vec3(1.,.83,.93),border*.77);
+    alpha=.12+.22*outline+.48*border;
  }
  if(vKind<.5&&uEffect>2.5&&uEffect<3.5){
     float rib=pow(.5+.5*cos(v*31.4159),10.0);col=mix(vec3(.55,.70,.87),vec3(.97,1.,.99),rib);
@@ -608,6 +620,45 @@ void main(){
  if(uMode>1.5&&uMode<2.5)alpha*=1.65;
  alpha*=.84+.16*sin(uTime*1.3+u*8.+vWorld.y);
  gl_FragColor=vec4(col,alpha);
+}
+`;
+
+/* Actual 3D depth shells: after each area has formed, its shaded surface
+   blocks particles on the opposite side. Only procedural triangles; no raster.
+   The main point and wire draw remains the visible luminous layer. */
+const roseDepthVertex=vertexSource.replace(
+ 'vNormal = normal;',
+ 'gl_Position.z += .0017; vNormal = normal;'
+);
+const roseDepthFragment=`
+precision mediump float;
+uniform float uTime;
+varying vec3 vNormal,vColor,vWorld;
+varying vec2 vUv;
+varying float vKind,vLight,vAge;
+void main(){
+ float u=clamp(vUv.x,0.,1.),v=clamp(vUv.y,0.,1.);
+ // A dark real surface builds after the individual points contact it.
+ float needed=vKind<.5?1.56+u*1.95:.87+u*1.25;
+ if(vAge<needed||vLight<.05||vKind>2.5)discard;
+ vec3 N=normalize(vNormal);
+ N=gl_FrontFacing?N:-N;
+ float diffuse=max(0.,dot(N,normalize(vec3(-.68,.52,.84))));
+ float fill=max(0.,dot(N,normalize(vec3(.7,-.05,.6))));
+ float rim=pow(1.-abs(N.z),2.);
+ if(vKind<.5){
+   float shade=.20+.80*diffuse;
+   float cup=.24+.76*smoothstep(.08,.93,u);
+   float grain=.87+.13*sin(v*160.+u*12.+sin(u*24.)*.7);
+   float sheen=pow(max(0.,dot(N,normalize(vec3(-.21,.37,.91)))),22.);
+   vec3 col=vec3(.032,.003,.011)+vec3(.24,.018,.058)*shade*cup*grain;
+   col+=vec3(.12,.018,.05)*fill*.22+vec3(.28,.10,.16)*sheen*.22;
+   col+=vec3(.21,.037,.092)*rim*cup*.24;
+   gl_FragColor=vec4(col,.98);
+ }else{
+   vec3 col=pow(max(vColor,vec3(.001)),vec3(.8))*(.05+.17*diffuse)+vec3(.015,.006,.012);
+   gl_FragColor=vec4(col,.96);
+ }
 }
 `;
 
@@ -671,7 +722,7 @@ class BotanicalRenderer {
     this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     try {
-      this.worker = new Worker('./geometry-worker.js?v=16');
+      this.worker = new Worker('./geometry-worker.js?v=17');
       this.worker.onmessage = ({ data }) => {
         const job = this.jobs.get(data.id);
         if (!job) return;
@@ -834,6 +885,10 @@ class BotanicalRenderer {
     this.wireAttrs={};this.wireUniforms={};
     for(const n of Object.keys(this.pointAttrs))this.wireAttrs[n]=gl.getAttribLocation(this.wireProgram,n);
     for(const n of Object.keys(this.pointUniforms))this.wireUniforms[n]=gl.getUniformLocation(this.wireProgram,n);
+    this.roseDepthProgram=linkProgram(gl,roseDepthVertex,roseDepthFragment);
+    this.roseDepthAttrs={};this.roseDepthUniforms={};
+    for(const n of Object.keys(this.attrs))this.roseDepthAttrs[n]=gl.getAttribLocation(this.roseDepthProgram,n);
+    for(const n of Object.keys(this.uniform))this.roseDepthUniforms[n]=gl.getUniformLocation(this.roseDepthProgram,n);
     this.wireVBO=gl.createBuffer();
     this.pointVBO=gl.createBuffer();this.maxAttribs=gl.getParameter(gl.MAX_VERTEX_ATTRIBS);
     gl.enable(gl.DEPTH_TEST);
@@ -1210,6 +1265,22 @@ class BotanicalRenderer {
     const pitch=(type==='lotus_koi'?.49:type==='rose'?.06:0)+this.dragOrbit[1]-this.view[1]*.09+(this.reduced?0:.035*Math.sin(this.time*.37));
     const cc=ch.coreColor||[1,.85,.75],u=this.pointUniforms;
     gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    const roseDepth=type==='rose'&&this.mode===4;
+    // Draw the real rose shells slightly behind their particles. This stops
+    // hidden rear petals from washing through the front-facing lace.
+    if(roseDepth&&this.activeVBO){
+      gl.useProgram(this.roseDepthProgram);
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.activeVBO);
+      for(let i=0;i<this.maxAttribs;i++)gl.disableVertexAttribArray(i);
+      for(const [name,n,offset] of [['aPos',3,0],['aClosed',3,12],['aNormal',3,24],['aColor',3,36],['aUv',2,48],['aInfo',2,56]]){
+        const loc=this.roseDepthAttrs[name];if(loc>=0){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,64,offset);}
+      }
+      const d=this.roseDepthUniforms;
+      gl.uniform1f(d.uTime,this.time);gl.uniform1f(d.uAspect,aspect);gl.uniform1f(d.uYaw,yaw);gl.uniform1f(d.uPitch,pitch);
+      gl.uniform1f(d.uFit,Math.min(fit,aspect*.52));gl.uniform1f(d.uZoom,this.zoom);gl.uniform1f(d.uEffect,0);
+      gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
+      gl.drawArrays(gl.TRIANGLES,0,this.count);
+    }
     gl.useProgram(this.pointProgram);
     gl.bindBuffer(gl.ARRAY_BUFFER,this.pointVBO);
     // Explicit vertex layout; no stale attributes from the mesh or page-turn programs.
@@ -1221,7 +1292,7 @@ class BotanicalRenderer {
     gl.uniform1f(u.uTime,this.time);gl.uniform1f(u.uAspect,aspect);gl.uniform1f(u.uYaw,yaw);gl.uniform1f(u.uPitch,pitch);
     gl.uniform1f(u.uFit,Math.min(fit,aspect*(type==='phoenix'?.43:.52)));gl.uniform1f(u.uZoom,this.zoom);
     gl.uniform1f(u.uPixel,px);gl.uniform1f(u.uEffect,ch.effectId||0);gl.uniform1f(u.uMode,this.mode);gl.uniform3f(u.uCoreColor,...cc);
-    gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);
+    if(roseDepth)gl.enable(gl.DEPTH_TEST);else gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);
     const mobile=this.canvas.clientWidth<450;
     const density=this.mode===1?.24:mobile?.68:1;
     const count=Math.floor(this.pointCount*density);
@@ -1361,6 +1432,11 @@ class BotanicalRenderer {
 
     // Low-frequency background layers; caching keeps per-frame work on movement only.
     this.drawEnvironment(c,w,h,t,kind);
+    if(kind==='rose_threads'){
+      const glow=smoothstepJS(.8,4.8,t),halo=c.createRadialGradient(w*.50,h*.30,0,w*.50,h*.30,Math.min(w,h)*.43);
+      halo.addColorStop(0,'rgba(176,29,82,'+(.16*glow)+')');halo.addColorStop(.38,'rgba(116,17,52,'+(.085*glow)+')');halo.addColorStop(1,'rgba(0,0,0,0)');
+      c.fillStyle=halo;c.fillRect(0,0,w,h);
+    }
     /* Subtle starlight */
     if (this.sprites) {
       c.globalCompositeOperation = 'screen';

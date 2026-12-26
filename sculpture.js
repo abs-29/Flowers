@@ -14,13 +14,15 @@ function sample(vertices,ch){
    const i=k*48;const ax=vertices[i+16]-vertices[i],ay=vertices[i+17]-vertices[i+1],az=vertices[i+18]-vertices[i+2],bx=vertices[i+32]-vertices[i],by=vertices[i+33]-vertices[i+1],bz=vertices[i+34]-vertices[i+2];
    const a=.5*Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx);area[k]=a;sum+=a;
  }
- const cap=ch.type==='rose'?66000:ch.type==='spider_lily'?54000:ch.type==='jellyfish'?42000:ch.type==='moonflower'?69000:72000;
+ const cap=ch.type==='rose'?58000:ch.type==='spider_lily'?54000:ch.type==='jellyfish'?42000:ch.type==='moonflower'?69000:72000;
  const out=[], grid=[], lines=[];
  function point(dest,i,w0,w1,w2,line){
    const kind=vertices[i+15],j=i+16,k=i+32;
    for(let m=0;m<16;m++)dest.push(vertices[i+m]*w0+vertices[j+m]*w1+vertices[k+m]*w2);
    const u=clamp(dest[dest.length-4],0,1),delay=vertices[i+14],s=r(),s2=r();
    let land=.95+delay*1.08+u*1.55+s*.55;
+   if(ch.type==='rose'&&kind===0)land=1.28+delay*1.20+u*1.95+s*.55;
+   if(ch.type==='rose'&&kind===0&&line>1.5)land-=.13;
    if(kind===1)land=.40+delay*1.15+u*1.65+s*.30;
    if(kind===2)land=1.05+delay*1.10+s*.85+u*.40;
    if(kind===5)land=.90+delay*1.55+u*2.85+s*.75;
@@ -43,6 +45,20 @@ function sample(vertices,ch){
  // Per-curve points are spaced by their true 3D segment lengths.
  for(let k=0;k<tris;k++){
    const i=k*48,kind=vertices[i+15];if(area[k]<1e-8)continue;
+   // A complete petal boundary lives on both halves of each quad. Keep
+   // every edge segment with a constant UV boundary, including u=1/v=1
+   // on the second triangle. These actual 3D rims arrive individually.
+   if(ch.type==='rose'&&kind===0){
+     for(const [a,b] of [[0,1],[0,2],[1,2]]){
+       const ia=i+16*a,ib=i+16*b;
+       const u0=vertices[ia+12],u1=vertices[ib+12],v0=vertices[ia+13],v1=vertices[ib+13];
+       const border=(Math.abs(u0-u1)<1e-6&&u0>.999)||(Math.abs(v0-v1)<1e-6&&(v0<.001||v0>.999));
+       if(!border)continue;
+       const weights=[0,0,0];weights[a]=1;point(lines,i,...weights,2);weights[a]=0;weights[b]=1;point(lines,i,...weights,2);
+       const len=Math.hypot(vertices[ia]-vertices[ib],vertices[ia+1]-vertices[ib+1],vertices[ia+2]-vertices[ib+2]),n=Math.max(1,Math.ceil(len/.008));
+       for(let j=0;j<n;j++){const w=[0,0,0],t=(j+.5)/n;w[a]=1-t;w[b]=t;point(grid,i,...w,2);}
+     }
+   }
    for(const q of [1,2]){
      const j=i+q*16,du=Math.abs(vertices[i+12]-vertices[j+12]),dv=Math.abs(vertices[i+13]-vertices[j+13]);
      if(du>1e-5&&dv>1e-5)continue;
@@ -64,7 +80,7 @@ function sample(vertices,ch){
    }
  }
  // Bound GPU load; shuffle downsample curves, maintaining coverage of every object.
- const maxGrid=56000, stride=Math.max(1,Math.ceil(grid.length/STRIDE/maxGrid));
+ const maxGrid=ch.type==='rose'?68000:56000, stride=Math.max(1,Math.ceil(grid.length/STRIDE/maxGrid));
  for(let i=0;i<grid.length;i+=STRIDE*stride)for(let j=0;j<STRIDE;j++)out.push(grid[i+j]);
  // Interleave particles from all patches, so any adaptive truncation remains unbiased.
  const result=new Float32Array(out);

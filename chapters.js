@@ -8,9 +8,9 @@ const CHAPTERS = [
     category: 'BOTANICAL',
     latin: 'Rosa × hybrida',
     line: 'Some things unfold slowly.',
-    description: 'A single, many-layered rose forms from luminous points. Curved petal shells grow outward from the heart, while the stem and two veined leaves develop separately.',
-    geometry: 'Seven concentric petal shells · Bézier stem',
-    motion: 'Stem growth · Petal unfurl · Living filaments',
+    description: 'A luminous rose assembles from thousands of points. Thirty-two individually curled petals cradle a spiral heart, with traced edges, finely branched leaf veins and a gently thorned stem.',
+    geometry: '32 curled petals · Seven staggered layers',
+    motion: 'Stem rise · Spiral unfurl · Luminous rims',
     formula: 'θ = n · 137.508°  ·  r = sin(½πu)',
     accent: '#ff7fa3',
     night: '#1d0813',
@@ -21,7 +21,7 @@ const CHAPTERS = [
     effectId: 0,
     atmosphere: 'rose_threads',
     wrapStyle: 'none',
-    heads: [[0.02, 0.80, 0.24, 1.22, -0.84, 0.13]],
+    heads: [[0.02, 0.66, 0.22, 1.19, -0.54, 0.14]],
     seed: 83
   },
   {
