@@ -21,7 +21,7 @@ const CHAPTERS = [
     effectId: 0,
     atmosphere: 'rose_threads',
     wrapStyle: 'none',
-    heads: [[0.02, 0.80, 0.24, 1.28, -0.64, 0.16]],
+    heads: [[0.02, 0.80, 0.24, 1.22, -0.84, 0.13]],
     seed: 83
   },
   {
@@ -43,7 +43,7 @@ const CHAPTERS = [
     effectId: 1,
     atmosphere: 'spider_water',
     wrapStyle: 'none',
-    heads: [[0.02, 0.67, 0.24, 1.45, -0.30, 0.04]],
+    heads: [[0.02, 0.54, 0.24, 1.35, -0.47, 0.04]],
     seed: 202
   },
   {
@@ -88,9 +88,9 @@ const CHAPTERS = [
     atmosphere: 'moonflower_halo',
     wrapStyle: 'none',
     heads: [
-      [0, .50, .20, 1.52, -.04, -.05],
-      [-1.30, -0.70, 0.05, 0.39, 0.14, -0.30],
-      [1.22, -0.50, 0.07, 0.37, -0.20, 0.23]
+      [0, .54, .36, 1.14, -.04, -.05],
+      [-1.19, -1.02, 0.05, 0.34, 0.14, -0.30],
+      [1.16, -0.84, 0.07, 0.34, -0.20, 0.23]
     ],
     seed: 404
   },

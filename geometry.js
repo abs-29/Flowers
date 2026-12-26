@@ -761,7 +761,7 @@ function flower(mesh, ch, head, index) {
       const crimsonFil = [[0.52, 0.02, 0.06], [0.98, 0.14, 0.24], [1.0, 0.65, 0.72]];
       ring(6, { len: 0.96, radial: 0.04, width: 0.079, shape: 'spider', ruffle: 0.05, closedCurl: 1.25, res: [16, 6] }, 0.05, 0, 0.25);
       ring(6, { len: 0.82, radial: 0.03, width: 0.065, shape: 'spider', ruffle: 0.055, height: 0.06, closedCurl: 1.30, res: [14, 6] }, 0.22, PI / 6, 0.25);
-      stamens(18, 1.14, 0.78, [[0.92, 0.86, 0.74], [1.0, 0.98, 0.92]], crimsonFil, 0.0075);
+      stamens(16, 1.13, 0.78, [[0.92, 0.86, 0.74], [1.0, 0.98, 0.92]], crimsonFil, 0.0075);
       sphere(mesh, local([0, 0, 0.04]), [0.09 * s, 0.09 * s, 0.07 * s], [[0.45, 0.04, 0.06], [0.98, 0.24, 0.30]], delay, p, 2, [7, 6]);
       break;
     }
@@ -770,7 +770,7 @@ function flower(mesh, ch, head, index) {
       // Continuous five-lobed trumpet, not overlapping flat rosette petals.
       const form=(u,v,open)=>{
         const a=v*TAU+phase;
-        const lobe=.83+.13*Math.cos(a*5-phase*5)+.025*Math.sin(a*11+phase);
+        const lobe=.94+.052*Math.cos(a*5-phase*5)+.012*Math.sin(a*11+phase);
         const flare=.055+1.16*Math.pow(u,1.4)*lobe;
         const r=lerp(.045+.14*u,flare,open);
         const zOpen=-.14+.63*Math.pow(u,.73)-.08*Math.pow(u,6)+.085*Math.cos(a*5-phase*5)*Math.pow(u,2);
@@ -902,13 +902,13 @@ function build(ch) {
     const sDelay = stemBaseDelay + i * (ch.type === 'sakura' ? 0.055 : 0.12);
     const path = stem(mesh, base, tip, (i % 2 ? -1 : 1) * (0.20 + 0.30 * r()), sDelay, ch.type === 'sakura' ? 0.028 : ch.type==='rose'?.046:.032, 16, 7, leafPal);
 
-    const leafCount = ch.type === 'rose' ? 2 : ch.type === 'spider_lily' ? 1 : ch.type === 'sakura' ? 1 : ch.type === 'moonflower' ? 3 : ch.type==='lotus_koi'?0:3;
+    const leafCount = ch.type === 'rose' ? 2 : ch.type === 'spider_lily' ? 1 : ch.type === 'sakura' ? 1 : ch.type === 'moonflower' ? (i===0?2:1) : ch.type==='lotus_koi'?0:3;
     for (let j = 0; j < leafCount; j++) {
-      const t = 0.30 + 0.26 * j + (r() - 0.5) * 0.05;
+      const t = (ch.type==='rose'?.24+.24*j:ch.type==='moonflower'?.19+.20*j:.30+.26*j) + (r() - 0.5) * 0.04;
       const start = path(t), left = (i + j) % 2 === 0;
       leaf(
         mesh, start,
-        left ? 2.58 - r() * 0.48 : 0.52 + r() * 0.36,
+        ch.type==='rose'?(left?2.85-r()*.14:.24+r()*.16):(left ? 2.58 - r() * 0.48 : 0.52 + r() * 0.36),
         (ch.type === 'moonflower' ? 0.78 : ch.type === 'rose' ? 1.03 : 0.60) + r() * 0.42,
         (ch.type === 'moonflower' ? 0.24 : ch.type === 'rose' ? 0.25 : 0.135) + r() * 0.06,
         0.07 + 0.06 * r(),
@@ -921,12 +921,17 @@ function build(ch) {
   });
 
   if(ch.type==='moonflower'){
+    // A fine 3D orbital lattice framing the trumpet, independent of the petals.
+    for(let ring=0;ring<2;ring++)mesh.patch(180,4,(u,v)=>{
+      const a=u*TAU,b=v*TAU,r=1.42+ring*.075+.009*Math.cos(b);
+      return [r*Math.cos(a),.54+r*Math.sin(a),-.29+.009*Math.sin(b)];
+    },(u,v)=>[.24+ring*.08,.37+ring*.08,.61+ring*.06],()=>[0,.54,-.29],.40+ring*.22,1);
     const vPal=nightBlade;
     for(const side of [-1,1]){
       const phase=side>0?.22:0;
-      const curve=t=>[side*(1.57+.15*Math.sin(t*PI*2+phase)), -1.62+3.35*t,-.16+.13*Math.cos(t*PI*2)];
+      const curve=t=>[side*(1.01+.65*Math.sin(t*PI)+.043*Math.sin(t*TAU*2+phase)), -1.70+3.45*t,-.26+.12*Math.cos(t*PI*2)];
       mesh.patch(44,7,(u,v)=>{let c=curve(u),a=v*TAU;return [c[0]+.024*Math.cos(a),c[1],c[2]+.024*Math.sin(a)];},(u,v)=>mix(vPal[0],vPal[2],.3+.26*Math.sin(v*TAU)**2),u=>curve(u*.08),.08+phase,1);
-      for(let i=0;i<7;i++){const t=.12+i*.123,st=curve(t),a=(i%2?-.25:2.8)+(side===1?PI:0);leaf(mesh,st,a,.39+.08*Math.sin(i*2),.155,.07,.32+i*.18,.13,vPal);}
+      for(let i=0;i<6;i++){const t=.12+i*.151,st=curve(t),a=(i%2?-.25:2.8)+(side===1?PI:0);leaf(mesh,st,a,.35+.08*Math.sin(i*2),.13,.07,.32+i*.18,.13,vPal);}
     }
   }
   if (ch.wrapStyle && ch.wrapStyle !== 'none') wrap(mesh, ch);
