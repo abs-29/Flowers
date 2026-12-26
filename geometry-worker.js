@@ -1,9 +1,10 @@
 'use strict';
-importScripts('./geometry.js?v=15','./sculpture.js?v=15');
+importScripts('./geometry.js?v=16','./sculpture.js?v=16');
 self.onmessage=({data:{id,chapter}})=>{
  try{
    const vertices=BotanicalGeometry.build(chapter);
    const points=SculptureData.sample(vertices,chapter);
-   self.postMessage({id,vertices,points},[vertices.buffer,points.buffer]);
+   const lines=points.lines;
+   self.postMessage({id,vertices,points,lines},[vertices.buffer,points.buffer,lines.buffer]);
  }catch(error){self.postMessage({id,error:String(error)});}
 };

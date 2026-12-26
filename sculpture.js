@@ -15,7 +15,7 @@ function sample(vertices,ch){
    const a=.5*Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx);area[k]=a;sum+=a;
  }
  const cap=ch.type==='rose'?66000:ch.type==='spider_lily'?54000:ch.type==='jellyfish'?42000:ch.type==='moonflower'?69000:72000;
- const out=[], grid=[];
+ const out=[], grid=[], lines=[];
  function point(dest,i,w0,w1,w2,line){
    const kind=vertices[i+15],j=i+16,k=i+32;
    for(let m=0;m<16;m++)dest.push(vertices[i+m]*w0+vertices[j+m]*w1+vertices[k+m]*w2);
@@ -51,6 +51,15 @@ function sample(vertices,ch){
      const len=Math.hypot(vertices[i]-vertices[j],vertices[i+1]-vertices[j+1],vertices[i+2]-vertices[j+2]);
      const n=Math.min(18,Math.max(1,Math.ceil(len/(kind===7||kind===1?.010:.019))));
      if(kind===2&&k%4!==0)continue;
+     // Preserve selected real longitudinal/transverse isocurves as connected
+     // 3D segments. Whole rows share a selection so they never look dashed.
+     const iso=du<1e-5?vertices[i+12]:vertices[i+13];
+     const rim=iso<.012||iso>.988;
+     const selected=rim||Math.cos(iso*55.3)>.30;
+     if(selected&&len>.009&&kind!==2&&lines.length<2000000){
+       point(lines,i,1,0,0,1);
+       point(lines,i,0,q===1?1:0,q===2?1:0,1);
+     }
      for(let s=0;s<n;s++){const a=(s+.3)/n;point(grid,i,1-a,q===1?a:0,q===2?a:0,1);}
    }
  }
@@ -62,6 +71,7 @@ function sample(vertices,ch){
  for(let i=result.length/STRIDE-1;i>0;i--){
    const j=Math.floor(r()*(i+1));for(let k=0;k<STRIDE;k++){const a=i*STRIDE+k,b=j*STRIDE+k,temp=result[a];result[a]=result[b];result[b]=temp;}
  }
+ result.lines=new Float32Array(lines);
  return result;
 }
 root.SculptureData={sample,STRIDE,DURATION};

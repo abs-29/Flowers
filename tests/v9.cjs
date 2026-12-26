@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),pat
 require('../geometry.js');const S=require('../sculpture.js');
 const ch=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../chapters.js'),'utf8')+'\nCHAPTERS;');
 for(const c of ch){
- const v=BotanicalGeometry.build(c),d=S.sample(v,c);assert.ok(d.length%20===0);
+ const v=BotanicalGeometry.build(c),d=S.sample(v,c);assert.ok(d.length%20===0);assert.ok(d.lines.length%40===0&&d.lines.length>400);
  let min=10,max=0,curves=0,kinds=new Set(),later=0,early=0;
  for(let i=0;i<d.length;i+=20){
    for(let j=0;j<20;j++)assert.ok(Number.isFinite(d[i+j]),c.id+' nonfinite');
@@ -12,7 +12,7 @@ for(const c of ch){
    if(d[i+18]<2)early++;if(d[i+18]>3)later++;
  }
  assert.ok(d.length/20>20000);assert.ok(curves>1500);assert.ok(early>20&&later>20);
- console.log(c.id.padEnd(16),d.length/20,'3D points;',curves,'curve points;',kinds.size,'primitive classes;',min.toFixed(2)+'–'+max.toFixed(2)+'s');
+ console.log(c.id.padEnd(16),d.length/20,'3D points;',d.lines.length/40,'connected edges;',curves,'curve points;',kinds.size,'primitive classes;',min.toFixed(2)+'–'+max.toFixed(2)+'s');
 }
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),r=fs.readFileSync(path.join(__dirname,'../renderer.js'),'utf8'),a=fs.readFileSync(path.join(__dirname,'../app.js'),'utf8');
 assert.ok(html.includes('sculpture.js')&&!html.includes('cinematic.js')&&!html.includes('formation-cache.js'));

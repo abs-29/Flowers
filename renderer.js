@@ -579,6 +579,38 @@ void main(){
 }
 `;
 
+const wireFragmentSource=`
+precision mediump float;
+uniform float uTime,uMode,uEffect;
+varying vec3 vColor,vNormal,vWorld;
+varying vec2 vUv;
+varying float vKind,vLight;
+varying vec4 vParticle;
+void main(){
+ if(vParticle.x<.98||vParticle.y>.025)discard;
+ float u=clamp(vUv.x,0.0,1.0),v=clamp(vUv.y,0.0,1.0);
+ float outline=max(pow(abs(v-.5)*2.0,14.0),pow(u,16.0));
+ float facing=abs(normalize(vNormal).z);
+ vec3 col=pow(max(vColor,vec3(.001)),vec3(.45));
+ float alpha=.14+.18*outline;
+ if(vKind<.5&&uEffect<.5){
+    col=mix(vec3(.95,.25,.51),vec3(1.,.81,.91),outline*.76+pow(u,3.0)*.15);
+    alpha=.20+.37*outline;
+ }
+ if(vKind<.5&&uEffect>2.5&&uEffect<3.5){
+    float rib=pow(.5+.5*cos(v*31.4159),10.0);col=mix(vec3(.55,.70,.87),vec3(.97,1.,.99),rib);
+    alpha=.17+.28*rib+.12*outline;
+ }
+ if(vKind>5.5&&vKind<6.5){col=mix(vec3(.09,.52,.96),vec3(.91,.51,1.),pow(u,12.0));alpha=.28+.24*pow(u,8.0);}
+ if(vKind>6.5&&vKind<7.5){alpha=.27;col=mix(col,vec3(.55,.80,1.),.18);}
+ if(vKind>.5&&vKind<1.5&&vColor.g>vColor.r*1.2){alpha=.20;col=mix(col,vec3(.40,.68,.53),.22);}
+ if(vKind>4.5&&vKind<5.5){alpha=.14;col=mix(col,vec3(.95,.83,.55),.07);}
+ if(uMode>1.5&&uMode<2.5)alpha*=1.65;
+ alpha*=.84+.16*sin(uTime*1.3+u*8.+vWorld.y);
+ gl_FragColor=vec4(col,alpha);
+}
+`;
+
 const compileShader = (gl, type, src) => {
   const sh = gl.createShader(type);
   gl.shaderSource(sh, src);
@@ -639,13 +671,13 @@ class BotanicalRenderer {
     this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     try {
-      this.worker = new Worker('./geometry-worker.js?v=15');
+      this.worker = new Worker('./geometry-worker.js?v=16');
       this.worker.onmessage = ({ data }) => {
         const job = this.jobs.get(data.id);
         if (!job) return;
         this.jobs.delete(data.id);
         if (data.error) job.reject(Error(data.error));
-        else {data.vertices.points=data.points;job.resolve(data.vertices);}
+        else {data.points.lines=data.lines;data.vertices.points=data.points;job.resolve(data.vertices);}
       };
       this.worker.onerror = () => {
         this.worker.terminate();
@@ -798,6 +830,11 @@ class BotanicalRenderer {
     for(const n of ['aPos','aClosed','aNormal','aColor','aUv','aInfo','aParticle'])this.pointAttrs[n]=gl.getAttribLocation(this.pointProgram,n);
     this.pointUniforms={};
     for(const n of ['uTime','uAspect','uYaw','uPitch','uZoom','uFit','uMode','uGlyphTex','uPixel','uEffect','uCoreColor','uPointPass'])this.pointUniforms[n]=gl.getUniformLocation(this.pointProgram,n);
+    this.wireProgram=linkProgram(gl,pointVertexSource,wireFragmentSource);
+    this.wireAttrs={};this.wireUniforms={};
+    for(const n of Object.keys(this.pointAttrs))this.wireAttrs[n]=gl.getAttribLocation(this.wireProgram,n);
+    for(const n of Object.keys(this.pointUniforms))this.wireUniforms[n]=gl.getUniformLocation(this.wireProgram,n);
+    this.wireVBO=gl.createBuffer();
     this.pointVBO=gl.createBuffer();this.maxAttribs=gl.getParameter(gl.MAX_VERTEX_ATTRIBS);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
@@ -999,7 +1036,12 @@ class BotanicalRenderer {
     this.buildSprites(ch.accent);
     this.cloud=vertices.points||SculptureData.sample(vertices,ch);
     this.pointCount=this.cloud.length/SculptureData.STRIDE;
-    if(this.gl){this.gl.bindBuffer(this.gl.ARRAY_BUFFER,this.pointVBO);this.gl.bufferData(this.gl.ARRAY_BUFFER,this.cloud,this.gl.STATIC_DRAW);}
+    this.wires=this.cloud.lines||new Float32Array(0);
+    this.wireCount=this.wires.length/SculptureData.STRIDE;
+    if(this.gl){
+      this.gl.bindBuffer(this.gl.ARRAY_BUFFER,this.pointVBO);this.gl.bufferData(this.gl.ARRAY_BUFFER,this.cloud,this.gl.STATIC_DRAW);
+      this.gl.bindBuffer(this.gl.ARRAY_BUFFER,this.wireVBO);this.gl.bufferData(this.gl.ARRAY_BUFFER,this.wires,this.gl.STATIC_DRAW);
+    }
 
     const r = rng(ch.seed + 61);
     this.particles = [];
@@ -1192,6 +1234,19 @@ class BotanicalRenderer {
     if(type!=='jellyfish'&&this.mode!==2){gl.enable(gl.DEPTH_TEST);gl.depthMask(true);}
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     gl.uniform1f(u.uPointPass,0);gl.drawArrays(gl.POINTS,0,count);
+    if(this.mode!==1&&this.wireCount>0){
+      gl.useProgram(this.wireProgram);gl.bindBuffer(gl.ARRAY_BUFFER,this.wireVBO);
+      for(let i=0;i<this.maxAttribs;i++)gl.disableVertexAttribArray(i);
+      for(const [name,n,offset] of [['aPos',3,0],['aClosed',3,12],['aNormal',3,24],['aColor',3,36],['aUv',2,48],['aInfo',2,56],['aParticle',4,64]]){
+        const loc=this.wireAttrs[name];if(loc>=0){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,80,offset);}
+      }
+      const v=this.wireUniforms;
+      gl.uniform1f(v.uTime,this.time);gl.uniform1f(v.uAspect,aspect);gl.uniform1f(v.uYaw,yaw);gl.uniform1f(v.uPitch,pitch);gl.uniform1f(v.uFit,Math.min(fit,aspect*(type==='phoenix'?.43:.52)));gl.uniform1f(v.uZoom,this.zoom);
+      gl.uniform1f(v.uPixel,px);gl.uniform1f(v.uEffect,ch.effectId||0);gl.uniform1f(v.uMode,this.mode);gl.uniform3f(v.uCoreColor,...cc);gl.uniform1f(v.uPointPass,0);
+      gl.depthMask(false);
+      gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArrays(gl.LINES,0,this.wireCount);
+    }
     gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);
   }
 
