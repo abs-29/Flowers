@@ -1,4 +1,4 @@
-/* Herbarium of Light — Vol. V Master Book Controller.
+/* Herbarium of Light — Vol. VI Master Book Controller.
    Connects High-Density 3D WebGL Worker Engine + Curved 3D Hardcover Page Flip,
    Hover Corner Peel, Drag-to-Turn, Bloom Scrubber, and Showcase Tour. */
 'use strict';
@@ -41,7 +41,7 @@
 
   const modeBtns = [...document.querySelectorAll('.mode-btn')];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const isMobile = () => matchMedia('(max-width: 720px)').matches;
+  const isMobile = () => matchMedia('(max-width: 780px)').matches;
   const BLOOM_SPAN = 6.2;
 
   const renderer = new BotanicalRenderer(
@@ -56,11 +56,47 @@
   let current = 0;
   let busy = false;
   let paused = false;
-  let mode = 1; /* 1: ASCII, 0: Velvet 3D, 2: Crystal Lace */
+  let mode = 3; /* Artist’s Cut */
   let autoTour = false;
   let tourTimer = null;
   let scrubbing = false;
   let peelState = null;
+  let previewToken=0, activePointer=false, hoverIntent=false, tourDeadline=0, previewJob=false;
+  const previews=new Map();
+  const idle=(fn)=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:400}):setTimeout(fn,40);
+  const reduceQuery=matchMedia('(prefers-reduced-motion: reduce)');
+  const thumbFor=(i,vertices)=>{
+    const c=CHAPTERS[i];
+    if(!previews.has(c.id))previews.set(c.id,makeGeometryPreview(c,vertices));
+    const cv=previews.get(c.id);
+    const thumb=indexList.children[i]?.querySelector('.index-thumb');
+    if(thumb){thumb.style.backgroundImage='url('+cv.toDataURL('image/jpeg',.82)+')';thumb.classList.add('ready');}
+    return cv;
+  };
+  function showPreview(i,vertices){
+    const cv=thumbFor(i,vertices),p=$('introPreview');
+    p.width=cv.width;p.height=cv.height;p.getContext('2d').drawImage(cv,0,0);p.hidden=false;
+    p.style.opacity='.30';
+  }
+  function cacheCurrent(){
+    if(busy||renderer.turning||!renderer.ch||renderer.ch.id!==CHAPTERS[current].id)return;
+    if(renderer.captureFullPlate(snapCanvas,current)){
+      flipper.cachePlateSnapshot(CHAPTERS[current].id,snapCanvas);
+      const thumb=indexList.children[current]?.querySelector('.index-thumb');
+      if(thumb){const cv=document.createElement('canvas');cv.width=100;cv.height=128;cv.getContext('2d').drawImage(snapCanvas,0,0,100,128);thumb.style.backgroundImage='url('+cv.toDataURL('image/jpeg',.80)+')';thumb.classList.add('ready');}
+    }
+  }
+  renderer.onMatureFrame=()=>idle(cacheCurrent);
+  async function populateIndex(){
+    if(previewJob)return;previewJob=true;
+    try{for(let i=0;i<total;i++){
+      if(indexPanel.hidden)break;
+      if(!indexList.children[i]?.querySelector('.index-thumb.ready')){
+        try{const verts=await renderer.prepare(CHAPTERS[i]);thumbFor(i,verts);}catch(_){}
+      }
+      await new Promise(resolve=>setTimeout(resolve,55));
+    }} finally {previewJob=false;}
+  }
 
   function applyTheme(i) {
     const c = CHAPTERS[i];
@@ -86,13 +122,20 @@
     motionEl.textContent = c.motion;
     folioEl.textContent = fmt(i);
     sketchStudy($('botanicalStudy'), c);
+    $('notesDescription').textContent=c.description;
+    $('notesFormula').textContent=c.formula;
+    $('notesGeometry').textContent=c.geometry;
+    $('notesMotion').textContent=c.motion;
+    sketchStudy($('notesStudy'),c);
+    $('flowerCanvas').setAttribute('aria-label',`Animated 3D procedural ${c.name} sculpture. ${c.description}`);
+    $('rightPage').setAttribute('aria-label',`${c.name} — ${c.category} living plate`);
   }
 
   function setArtwork(i, vertices, startT = null) {
     const c = CHAPTERS[i];
     applyTheme(i);
-    $('flowerCanvas').setAttribute('aria-label', `Animated 3D procedural ${c.name} sculpture.`);
-    renderer.setMode(mode);
+    renderer.mode=mode;
+    showPreview(i,vertices);
     renderer.load(c, vertices, startT);
     if (paused) {
       renderer.time = 6.2;
@@ -100,19 +143,20 @@
     }
     renderer.setPause(paused);
     syncTimeline(renderer.time);
+    if(paused||reduce) idle(cacheCurrent);
   }
 
   function syncTimeline(t) {
-    if (scrubbing) return;
     const pct = clampVal(t / BLOOM_SPAN, 0, 1);
     timelineFill.style.transform = `scaleX(${pct.toFixed(4)})`;
     timelineThumb.style.left = (pct * 100).toFixed(1) + '%';
     timelineTrack.setAttribute('aria-valuenow', String(Math.round(pct * 100)));
+    $('elapsed').textContent='0:'+String(Math.floor(Math.min(t,BLOOM_SPAN))).padStart(2,'0')+' / 0:06';
+    const preview=$('introPreview');if(t>.9){preview.hidden=true;}else {preview.hidden=false;preview.style.opacity=String(.30*(1-Math.min(1,t/.9)));}
 
-    let label = 'ALIVE';
-    if (t < 1.25) label = 'LACE TRACE';
-    else if (t < 3.2) label = 'UNFOLDING';
-    else if (t < 5.6) label = CHAPTERS[current]?.type === 'lotus_koi' ? 'THAW WAVE' : 'RADIANCE';
+    let label = paused ? 'STILL STUDY' : 'ALIVE';
+    if(t<1.25)label='TRACE';else if(t<3.2)label='UNFOLD';else if(t<5.6)label=CHAPTERS[current]?.type==='lotus_koi'?'THAW':'SETTLE';
+    timelineTrack.setAttribute('aria-valuetext',Math.round(pct*100)+'%, '+label.toLowerCase());
     if (phaseLabel.textContent !== label) phaseLabel.textContent = label;
   }
 
@@ -141,15 +185,17 @@
   }
 
   function prefetchNeighbors(i) {
-    renderer.keep([CHAPTERS[i], CHAPTERS[i + 1], CHAPTERS[i - 1], CHAPTERS[i + 2]]);
+    renderer.keep([CHAPTERS[i], CHAPTERS[i + 1], CHAPTERS[i - 1]]);
+    idle(()=>{for(const j of [i-1,i+1])if(CHAPTERS[j]){flipper.getPaperCanvas(CHAPTERS[j],j,total);renderer.prepare(CHAPTERS[j]).then(v=>thumbFor(j,v)).catch(()=>{});}});
   }
 
   function scheduleTour() {
     clearTimeout(tourTimer);
     if (!autoTour || paused) return;
+    tourDeadline=Date.now()+10000;
     tourTimer = setTimeout(() => {
       if (!autoTour || paused || busy) return;
-      go((current + 1) % total, true);
+      go((current + 1) % total, true,{tour:true});
     }, 10000);
   }
 
@@ -163,6 +209,7 @@
       statusEl.textContent = 'Showcase gallery tour started';
     } else {
       clearTimeout(tourTimer);
+      $('tourLabel').textContent='Showcase';
       statusEl.textContent = 'Showcase tour stopped';
     }
   }
@@ -175,6 +222,8 @@
     busy = false;
     updateControls();
     statusEl.textContent = `${CHAPTERS[i].name}, chapter ${i + 1} of ${total}`;
+    $('preparing').hidden=true;syncTimeline(renderer.time);
+    if(paused||reduce)idle(cacheCurrent);
     setTimeout(() => {
       if (current === i && !busy) prefetchNeighbors(i);
     }, 100);
@@ -190,7 +239,7 @@
     setText(current);
     applyTheme(current);
     if (peelState.swappedArt && peelState.origVertices) {
-      renderer.load(CHAPTERS[current], peelState.origVertices, peelState.origTime);
+      showPreview(current,peelState.origVertices);renderer.load(CHAPTERS[current], peelState.origVertices, peelState.origTime);syncTimeline(renderer.time);
     }
     peelState = null;
   }
@@ -199,6 +248,7 @@
   async function go(i, animate = true, opts = {}) {
     i = Number(i);
     if (!Number.isInteger(i) || i < 0 || i >= total || i === current || busy) return;
+    if(autoTour&&!opts.tour)setAutoTour(false);
     clearTimeout(tourTimer);
 
     const existingPeel = (peelState && peelState.targetIdx === i) ? peelState : null;
@@ -207,12 +257,12 @@
     busy = true;
     updateControls();
     book.dataset.turnState = 'preparing';
-
+    const preparingTimer=setTimeout(()=>{$('preparing').hidden=false;},180);
     let vertices;
     try {
       vertices = existingPeel?.vertices || await renderer.prepare(CHAPTERS[i]);
     } catch (error) {
-      console.error(error);
+      console.error(error);clearTimeout(preparingTimer);$('preparing').hidden=true;
       busy = false;
       updateControls();
       book.dataset.turnState = 'idle';
@@ -220,7 +270,8 @@
       return;
     }
 
-    if (!animate || reduce) {
+    clearTimeout(preparingTimer);$('preparing').hidden=true;
+    if (!animate || reduceQuery.matches) {
       if (existingPeel) { flipper.hide(); peelState = null; }
       finishChapter(i, vertices);
       book.dataset.turnState = 'idle';
@@ -232,12 +283,16 @@
     const dir = forward ? 1 : -1;
 
     if (isMobile()) {
-      book.classList.add('mobile-turning');
-      setTimeout(() => {
-        finishChapter(i, vertices);
-        book.classList.remove('mobile-turning');
-        book.dataset.turnState = 'idle';
-      }, 220);
+      renderer.setTurning(true);book.classList.add('mobile-turning');
+      book.style.setProperty('--turn-dir',dir);
+      const page=$('rightPage');
+      const first=page.animate([{transform:'perspective(1100px) rotateY(0deg)',opacity:1},{transform:`perspective(1100px) rotateY(${-dir*68}deg)`,opacity:.68}],{duration:280,easing:'cubic-bezier(.45,0,.55,1)',fill:'forwards'});
+      first.finished.catch(()=>{}).then(()=>{
+        finishChapter(i,vertices);busy=true;updateControls();renderer.setTurning(false);
+        first.cancel();
+        const settle=page.animate([{transform:`perspective(1100px) rotateY(${dir*55}deg)`,opacity:.68},{transform:'perspective(1100px) rotateY(0deg)',opacity:1}],{duration:310,easing:'cubic-bezier(.2,.8,.25,1)'});
+        settle.finished.catch(()=>{}).then(()=>{book.classList.remove('mobile-turning');busy=false;updateControls();book.dataset.turnState='idle';scheduleTour();});
+      });
       return;
     }
 
@@ -245,10 +300,10 @@
     const peelY = opts.peelY ?? (existingPeel ? existingPeel.peelY : 0.86);
 
     if (!existingPeel) {
-      renderer.captureFullPlate(snapCanvas, from);
-      flipper.cachePlateSnapshot(CHAPTERS[from].id, snapCanvas);
-
-      const frontTex = forward ? snapCanvas : flipper.getPaperCanvas(CHAPTERS[from], from, total);
+      let frontPlate=flipper.plateCache.get(CHAPTERS[from].id);
+      if(!frontPlate&&renderer.captureFullPlate(snapCanvas,from)){flipper.cachePlateSnapshot(CHAPTERS[from].id,snapCanvas);frontPlate=flipper.plateCache.get(CHAPTERS[from].id);}
+      frontPlate=frontPlate||flipper.getCachedPlate(CHAPTERS[from],from);
+      const frontTex = forward ? frontPlate : flipper.getPaperCanvas(CHAPTERS[from], from, total);
       const backTex = forward ? flipper.getPaperCanvas(CHAPTERS[i], i, total) : flipper.getCachedPlate(CHAPTERS[i], i);
 
       flipper.setTextures(frontTex, backTex);
@@ -260,8 +315,9 @@
 
       if (forward) {
         applyTheme(i);
-        renderer.setMode(mode);
-        renderer.load(CHAPTERS[i], vertices, 0.05);
+        renderer.mode=mode;
+        showPreview(i,vertices);
+        renderer.load(CHAPTERS[i], vertices, .18);
       } else {
         setText(i);
       }
@@ -270,7 +326,7 @@
     }
 
     book.dataset.turnState = 'turning';
-    const duration = Math.round(clampVal((1 - startP) * 860, 260, 880));
+    const duration = Math.round(clampVal((1 - startP) * 740, 180, 760));
 
     flipper.animate(startP, 1, dir, duration, peelY, () => {
       book.classList.remove('turning');
@@ -280,7 +336,7 @@
         renderer.setTurning(false);
         finishChapter(i, vertices, { skipText: true, skipArtwork: true });
         renderer.setPause(paused);
-        if (paused) { renderer.time = 6.2; renderer.draw(true); }
+        if (paused) { renderer.time = 6.2; renderer.draw(true);syncTimeline(6.2); }
       } else {
         setArtwork(i, vertices, 0);
         flipper.hide();
@@ -293,7 +349,7 @@
 
   /* ==================== INTERACTIVE HOVER CORNER PEEL & DRAG-TO-TURN ==================== */
   async function beginInteractivePeel(dir, peelY, isDrag) {
-    if (busy || reduce || isMobile()) return null;
+    if (busy || reduceQuery.matches || isMobile()) return null;
     const targetIdx = current + dir;
     if (targetIdx < 0 || targetIdx >= total) return null;
 
@@ -302,12 +358,14 @@
     let nextVertices = null;
     try { nextVertices = await renderer.prepare(CHAPTERS[targetIdx]); }
     catch { return null; }
-    if (busy) return null;
-
-    renderer.captureFullPlate(snapCanvas, current);
-    flipper.cachePlateSnapshot(CHAPTERS[current].id, snapCanvas);
-
-    const frontTex = dir > 0 ? snapCanvas : flipper.getPaperCanvas(CHAPTERS[current], current, total);
+    if(busy || (isDrag&&!activePointer)||(!isDrag&&!hoverIntent))return null;
+    let frontPlate=flipper.plateCache.get(CHAPTERS[current].id);
+    if(!frontPlate){
+      if(!isDrag)return null;
+      if(renderer.captureFullPlate(snapCanvas,current)){flipper.cachePlateSnapshot(CHAPTERS[current].id,snapCanvas);frontPlate=flipper.plateCache.get(CHAPTERS[current].id);}
+    }
+    frontPlate=frontPlate||flipper.getCachedPlate(CHAPTERS[current],current);
+    const frontTex = dir > 0 ? frontPlate : flipper.getPaperCanvas(CHAPTERS[current], current, total);
     const backTex = dir > 0 ? flipper.getPaperCanvas(CHAPTERS[targetIdx], targetIdx, total) : flipper.getCachedPlate(CHAPTERS[targetIdx], targetIdx);
 
     flipper.setTextures(frontTex, backTex);
@@ -320,8 +378,8 @@
     let swappedArt = false;
     if (dir > 0) {
       applyTheme(targetIdx);
-      renderer.setMode(mode);
-      renderer.load(CHAPTERS[targetIdx], nextVertices, 0.05);
+      renderer.mode=mode;showPreview(targetIdx,nextVertices);
+      renderer.load(CHAPTERS[targetIdx], nextVertices, .18);
       swappedArt = true;
     } else {
       setText(targetIdx);
@@ -335,6 +393,7 @@
   }
 
   cornerBtn.addEventListener('pointerenter', async () => {
+    hoverIntent=true;
     if (busy || peelState || reduce || isMobile() || current >= total - 1) return;
     const st = await beginInteractivePeel(1, 0.94, false);
     if (!st || st.dragging) return;
@@ -344,6 +403,7 @@
   });
 
   cornerBtn.addEventListener('pointerleave', () => {
+    hoverIntent=false;
     if (!peelState || peelState.dragging || busy) return;
     const st = peelState;
     flipper.animate(st.p, 0, st.dir, 220, st.peelY, () => {
@@ -352,7 +412,8 @@
   });
 
   book.addEventListener('pointerdown', async e => {
-    if (e.button !== 0 || busy || reduce || isMobile()) return;
+    if (e.button !== 0 || busy || reduceQuery.matches || isMobile() || (e.target.closest('button, [role=slider]')&&!e.target.closest('#cornerNext'))) return;
+    activePointer=true;
     const r = book.getBoundingClientRect();
     const fromRight = r.right - e.clientX;
     const fromLeft = e.clientX - r.left;
@@ -373,7 +434,7 @@
       st.dragging = true;
       st.peelY = peelY;
     }
-    if (!st) return;
+    if (!st || !activePointer) return;
     st.startX = e.clientX;
     st.bookRect = r;
     st.moved = false;
@@ -392,6 +453,7 @@
   });
 
   window.addEventListener('pointerup', () => {
+    activePointer=false;
     if (!peelState || !peelState.dragging) return;
     const st = peelState;
     st.dragging = false;
@@ -410,7 +472,8 @@
     }
   });
 
-  window.addEventListener('resize', () => flipper.resize());
+  window.addEventListener('pointercancel',()=>{activePointer=false;hoverIntent=false;if(peelState&&!busy)cancelPeelImmediately();});
+  window.addEventListener('resize', () => {flipper.resize();flipper.plateCache.clear();});
 
   /* ==================== PROGRESS DOTS & INDEX DRAWER ==================== */
   for (let i = 0; i < total; i++) {
@@ -429,14 +492,14 @@
     item.style.setProperty('--swatch', c.accent);
     item.innerHTML = `
       <span class="number">${fmt(i)}</span>
-      <span class="swatch"></span>
+      <span class="index-thumb" aria-hidden="true"></span>
       <span class="index-meta">
         <strong>${c.name}</strong>
         <em>${c.category} · ${c.latin}</em>
       </span>
       <small aria-hidden="true">↗</small>`;
     item.addEventListener('click', () => {
-      setIndex(false, false);
+      setIndex(false, true);
       go(i);
     });
     indexList.append(item);
@@ -444,8 +507,11 @@
 
   /* ==================== CONTROLS, MODES & TIMELINE SCRUBBER ==================== */
   function setIndex(open, focus = true) {
-    indexPanel.hidden = !open;
+    indexPanel.hidden = !open;$('indexBackdrop').hidden=!open;
+    document.querySelector('.experience').inert=open;
+    document.querySelector('.masthead').inert=open;
     indexToggle.setAttribute('aria-expanded', String(open));
+    if(open)populateIndex();
     if (focus) {
       if (open) indexClose.focus();
       else indexToggle.focus();
@@ -455,7 +521,7 @@
   function setPaused(p) {
     if (busy) return;
     paused = p;
-    renderer.setPause(p);
+    renderer.setPause(p);syncTimeline(renderer.time);
     $('pause').setAttribute('aria-pressed', String(p));
     $('pause').innerHTML = p
       ? '<span aria-hidden="true">▷</span> Resume'
@@ -466,8 +532,8 @@
   }
 
   function setShaderMode(newMode) {
-    mode = Number(newMode);
-    renderer.setMode(mode);
+    if(busy)return;mode = Number(newMode);
+    renderer.setMode(mode);flipper.plateCache.delete(CHAPTERS[current].id);if(renderer.time>=6.2)idle(cacheCurrent);
     modeBtns.forEach(btn => {
       const active = Number(btn.dataset.mode) === mode;
       btn.classList.toggle('active', active);
@@ -475,46 +541,36 @@
     });
   }
 
-  function scrubFromClientX(clientX) {
-    const rect = timelineTrack.getBoundingClientRect();
-    const frac = clampVal((clientX - rect.left) / Math.max(1, rect.width), 0, 1);
-    const targetT = frac * BLOOM_SPAN;
-    timelineFill.style.transform = `scaleX(${frac.toFixed(4)})`;
-    timelineThumb.style.left = (frac * 100).toFixed(1) + '%';
-    timelineTrack.setAttribute('aria-valuenow', String(Math.round(frac * 100)));
-    phaseLabel.textContent = targetT < 1.25 ? 'LACE TRACE' : targetT < 3.2 ? 'UNFOLDING' : 'ALIVE';
-    renderer.setTime(targetT);
+  function scrubTo(t) {
+    if(busy)return;
+    if(autoTour)setAutoTour(false);
+    if(!paused)setPaused(true);
+    renderer.setTime(clampVal(t,0,BLOOM_SPAN));syncTimeline(renderer.time);
   }
-
-  timelineTrack.addEventListener('pointerdown', e => {
-    if (busy) return;
-    scrubbing = true;
-    timelineTrack.setPointerCapture(e.pointerId);
-    scrubFromClientX(e.clientX);
+  function scrubFromClientX(clientX) {
+    const r=timelineTrack.getBoundingClientRect();
+    scrubTo(clampVal((clientX-r.left)/Math.max(1,r.width),0,1)*BLOOM_SPAN);
+  }
+  timelineTrack.addEventListener('pointerdown',e=>{
+    if(busy)return;e.preventDefault();timelineTrack.focus();scrubbing=true;
+    timelineTrack.setPointerCapture(e.pointerId);scrubFromClientX(e.clientX);
   });
-  timelineTrack.addEventListener('pointermove', e => {
-    if (!scrubbing) return;
-    scrubFromClientX(e.clientX);
-  });
-  timelineTrack.addEventListener('pointerup', () => { scrubbing = false; });
-  timelineTrack.addEventListener('pointercancel', () => { scrubbing = false; });
-  timelineTrack.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      renderer.setTime(Math.min(BLOOM_SPAN, renderer.time + 0.4));
-      syncTimeline(renderer.time);
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
-      e.preventDefault();
-      renderer.setTime(Math.max(0, renderer.time - 0.4));
-      syncTimeline(renderer.time);
-    }
+  timelineTrack.addEventListener('pointermove',e=>{if(scrubbing)scrubFromClientX(e.clientX);});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])timelineTrack.addEventListener(ev,()=>{scrubbing=false;});
+  timelineTrack.addEventListener('keydown',e=>{
+    const keys=['Home','End','ArrowRight','ArrowUp','ArrowLeft','ArrowDown','PageUp','PageDown'];
+    if(!keys.includes(e.key))return;
+    e.preventDefault();e.stopPropagation();
+    const t=e.key==='Home'?0:e.key==='End'?BLOOM_SPAN:renderer.time+(['ArrowRight','ArrowUp','PageUp'].includes(e.key)?1:-1)*(e.key.startsWith('Page')?1:.25);
+    scrubTo(t);
   });
 
   indexToggle.addEventListener('click', () => setIndex(indexPanel.hidden));
   indexClose.addEventListener('click', () => setIndex(false));
+  $('indexBackdrop').addEventListener('click',()=>setIndex(false));
   document.addEventListener('pointerdown', e => {
     if (!indexPanel.hidden && !indexPanel.contains(e.target) && !indexToggle.contains(e.target)) {
-      setIndex(false, false);
+      setIndex(false, true);
     }
   });
 
@@ -525,34 +581,60 @@
 
   $('replay').addEventListener('click', () => {
     if (busy) return;
-    if (paused) setPaused(false);
-    renderer.replay();
+    if(autoTour)setAutoTour(false);
+    if(paused)setPaused(false);renderer.replay();
     syncTimeline(0);
     statusEl.textContent = `Replaying ${CHAPTERS[current].name}`;
   });
 
   $('pause').addEventListener('click', () => setPaused(!paused));
+  $('resetCamera').addEventListener('click',()=>renderer.resetCamera());
+  function setFocusArt(on){
+    if(on){document.body.classList.add('art-focus');$('exitFocus').hidden=false;$('exitFocus').focus();}
+    else{document.body.classList.remove('art-focus');$('exitFocus').hidden=true;$('focusArt').focus();}
+    renderer.resize();
+  }
+  $('focusArt').addEventListener('click',()=>setFocusArt(true));$('exitFocus').addEventListener('click',()=>setFocusArt(false));
+  $('artStage').addEventListener('keydown',e=>{
+    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','0'].includes(e.key))return;
+    e.preventDefault();e.stopPropagation();
+    if(e.key==='0')renderer.resetCamera();
+    else if(e.key==='+'||e.key==='=')renderer.targetZoom=clampVal(renderer.targetZoom+.08,.8,1.38);
+    else if(e.key==='-')renderer.targetZoom=clampVal(renderer.targetZoom-.08,.8,1.38);
+    else if(e.key==='ArrowLeft'||e.key==='ArrowRight')renderer.targetOrbit[0]=clampVal(renderer.targetOrbit[0]+(e.key==='ArrowRight'?.12:-.12),-.88,.88);
+    else renderer.targetOrbit[1]=clampVal(renderer.targetOrbit[1]+(e.key==='ArrowDown'?.08:-.08),-.45,.45);
+    renderer.cameraDirty=true;
+  });
+  setInterval(()=>{if(autoTour)$('tourLabel').textContent=paused?'Tour paused':`Stop · ${Math.max(0,Math.ceil((tourDeadline-Date.now())/1000))}s`;},500);
 
   modeBtns.forEach(btn => {
     btn.addEventListener('click', () => setShaderMode(btn.dataset.mode));
   });
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !indexPanel.hidden) { setIndex(false); return; }
-    if (!indexPanel.hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.altKey || e.ctrlKey || e.metaKey) return;
+    if(e.key==='Escape'&&document.body.classList.contains('art-focus')){setFocusArt(false);return;}
+    if(e.key==='Escape'&&!indexPanel.hidden){setIndex(false);return;}
+    if(!indexPanel.hidden){
+      if(e.key==='Tab'){
+        const focusables=[...indexPanel.querySelectorAll('button:not([disabled])')];const first=focusables[0],last=focusables.at(-1);
+        if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+        else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+      }return;
+    }
+    if(e.defaultPrevented||e.target.closest('input,textarea,select,button,summary,[role=slider],[contenteditable=true],#artStage')||e.altKey||e.ctrlKey||e.metaKey)return;
     if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }
     else if (e.key === 'Home') { e.preventDefault(); go(0); }
     else if (e.key === 'End') { e.preventDefault(); go(total - 1); }
     else if (e.key === ' ') { e.preventDefault(); setPaused(!paused); }
     else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); $('replay').click(); }
-    else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); setShaderMode((mode + 1) % 3); }
+    else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); setShaderMode((mode + 1) % 4); }
   });
 
   /* Mobile horizontal swipe */
   let touch = null;
   book.addEventListener('touchstart', e => {
-    if (e.touches.length === 1) touch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    if (isMobile() && e.touches.length===1 && !e.target.closest('#artStage, [role=slider], button')) touch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     else touch = null;
   }, { passive: true });
   book.addEventListener('touchend', e => {
@@ -579,7 +661,7 @@
   applyTheme(current);
   busy = true;
   updateControls();
-  book.dataset.turnState = 'preparing';
+  book.dataset.turnState = 'preparing';$('preparing').hidden=false;
 
   renderer.prepare(CHAPTERS[current])
     .then(vertices => {
@@ -590,7 +672,7 @@
       console.error(error);
       busy = false;
       updateControls();
-      $('fallback').hidden = false;
+      $('fallback').hidden = false;$('preparing').hidden=true;
     });
 
   window.addEventListener('hashchange', () => {

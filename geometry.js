@@ -1,4 +1,4 @@
-/* Herbarium of Light — Vol. V High-Density 3D Sculpted Procedural Geometry Engine.
+/* Herbarium of Light — Vol. VI High-Density 3D Sculpted Procedural Geometry Engine.
    Generates 15k-38k triangle 3D parametric meshes for 10 unique living chapters:
    Eternal Rose, Spider Lily, Golden & Silver Koi, Moonflower, Abyssal Jellyfish,
    Rising Phoenix, Moonlit Sakura, Lavender Vortex, Crystal Morpho Butterfly,
@@ -93,7 +93,7 @@ class Mesh {
         pts[idx] = form(u, v);
         cls[idx] = closed(u, v);
         col[idx] = color(u, v);
-        uvs[idx] = [u * tex[0], v * tex[1]];
+        uvs[idx] = typeof tex === "function" ? tex(u, v, pts[idx]) : [u * tex[0], v * tex[1]];
       }
     }
     for (let i = 0; i <= nu; i++) {
@@ -178,15 +178,15 @@ function leaf(mesh, start, angle, length, width, bend, delay, depth = 0.05, leaf
   const side = norm([-heading[1], heading[0], 0.1]);
   const form = (u, v) => {
     const s = (v - 0.5) * 2;
-    const env = Math.pow(Math.sin(PI * u), 0.86);
-    const serrate = 1 - 0.045 * Math.cos(u * PI * 24);
+    const env = Math.pow(Math.sin(PI * u), 0.74);
+    const serrate = 1 - 0.032 * Math.cos(u * PI * 30) + 0.022 * Math.sin(u * 11 + s);
     return add(
       start,
       add(
         mul(heading, length * u),
         add(
           mul(side, width * env * s * serrate),
-          [0, bend * Math.sin(u * PI), 0.12 * Math.sin(PI * u) * (1 - Math.abs(s)) - 0.045 * s * s]
+          [0, bend * Math.sin(u * PI), 0.18 * Math.sin(PI * u) * (1 - Math.abs(s)) - 0.075 * s * s + 0.022 * Math.sin(PI*u*5 + s*3)*s]
         )
       )
     );
@@ -249,17 +249,17 @@ function petal(mesh, base, s, rx, ry, opt, pal, delay, seed) {
 
 function shell(mesh, base, s, rx, ry, angle, outer, root, height, spread, depth, ruffle, pal, delay, seed, res) {
   const random = rng(seed), phase = random() * TAU;
-  const tilt = (random() - 0.5) * 0.17, twist = (random() - 0.5) * 0.19;
+  const tilt = (random() - 0.5) * 0.25, twist = (random() - 0.5) * 0.25;
   const bias = (randomBias(seed) - 0.5) * 0.13;
   const f = (u, v, op) => {
     const k = v * 2 - 1, edge = Math.pow(Math.abs(k), 3);
-    const wide = Math.pow(Math.sin(u * PI * 0.49), 0.83);
-    const a = angle + spread * k * (0.12 + 0.88 * wide) + twist * u;
+    const wide = Math.pow(Math.sin(u * PI * 0.48), 0.67);
+    const a = angle + spread * k * (0.24 + 0.76 * wide) + twist * u;
     const reflex = Math.pow(u, 4.5);
     const scallop = ruffle * (Math.cos(k * 9.5 + phase) + 0.45 * Math.cos(k * 18.5 - phase)) * Math.pow(u, 2.9);
-    const rimShape = 1 - 0.24 * Math.pow(Math.abs(k), 2.1) * reflex + 0.048 * Math.sin(k * 2.8 + phase) * reflex;
+    const rimShape = 1 - 0.18 * Math.pow(Math.abs(k), 2.1) * reflex + 0.048 * Math.sin(k * 2.8 + phase) * reflex;
     const r = root + (outer - root) * Math.sin(u * PI * 0.56) * rimShape + scallop;
-    const z = height + depth * Math.sin(u * PI * 0.76) + 0.056 * edge * Math.sin(u * PI * 0.8) - depth * 0.34 * reflex + tilt * k * u + (scallop * 0.72) + 0.075 * Math.sin(k * 2.7 + phase) * reflex + 0.046 * Math.cos(k * PI) * Math.sin(u * PI);
+    const z = height + depth * Math.sin(u * PI * 0.76) + 0.056 * edge * Math.sin(u * PI * 0.8) - depth * 0.48 * reflex + tilt * k * u + (scallop * 0.72) + 0.075 * Math.sin(k * 2.7 + phase) * reflex + 0.046 * Math.cos(k * PI) * Math.sin(u * PI);
     const ca = Math.cos(a), sa = Math.sin(a);
     const open = [r * ca, r * sa, z];
     const rClosed = root + outer * 0.12 * u;
@@ -269,7 +269,7 @@ function shell(mesh, base, s, rx, ry, angle, outer, root, height, spread, depth,
   const tone = (u, v) => {
     const k = v * 2 - 1, edge = Math.pow(Math.abs(k), 6.5);
     const striation = Math.sin(v * 95 + u * 3 + phase) * 0.028;
-    const t = clamp(0.06 + 0.75 * Math.pow(u, 0.76) + 0.11 * edge + 0.085 * Math.sin(PI * u) + striation + bias);
+    const t = clamp(0.08 + 0.68 * Math.pow(u, 0.85) + 0.13 * edge + 0.055 * Math.sin(PI * u) + striation + bias);
     return t < 0.5 ? mix(pal[0], pal[1], t * 2) : mix(pal[1], pal[2], (t - 0.5) * 2);
   };
   mesh.patch(res[0], res[1], (u, v) => f(u, v, 1), tone, (u, v) => f(u, v, 0), delay, 0, [1, 1]);
@@ -287,6 +287,16 @@ function sphere(mesh, pos, scale, pal, delay, closed = pos, kind = 2, res = [7, 
 function wrap(mesh, ch) {
   const style = ch.wrapStyle || 'none';
   if (style === 'none') return;
+  if (style === 'linen') {
+    const col = [[0.23,0.18,0.12],[0.63,0.52,0.34],[0.83,0.74,0.55]];
+    const knot=[0,-1.75,0.16];
+    mesh.patch(11,28,(u,v)=>[0.34*Math.cos(v*TAU),knot[1]+(u-.5)*.19,0.19*Math.sin(v*TAU)],
+      (u,v)=>mix(col[0],col[2],.4+.22*Math.sin(v*TAU*3)+.14*Math.cos(u*TAU*4)),()=>knot,1.2,4);
+    for (const side of [-1,1]) mesh.patch(19,7,(u,v)=>{
+      const w=(v-.5)*.12*(1-.25*u); return [side*(.13+.29*u)+w,knot[1]-.58*u+.06*Math.sin(u*PI),.2+.08*Math.sin(u*TAU)+side*w*.22];
+    },(u,v)=>mix(col[0],col[2],.43+.22*Math.sin(v*PI)),()=>knot,1.4,4);
+    return;
+  }
   const base = [0, -1.78, 0.06];
   const paperMap = {
     crimson: [[0.20, 0.13, 0.12], [0.64, 0.46, 0.36]],
@@ -324,8 +334,8 @@ function wrap(mesh, ch) {
     mesh.patch(22, 7, (u, v) => {
       const q = f(u), a = f(Math.max(0, u - 0.01)), b = f(Math.min(1, u + 0.01));
       const d = norm(sub(b, a));
-      const side = norm([-d[1], d[0], 0.38 * Math.sin(u * PI * 2)]);
-      return add(q, add(mul(side, (v - 0.5) * width), [0, 0, 0.036 * Math.sin(v * PI)]));
+      const side = norm([-d[1], d[0], 0.72 * Math.sin(u * PI * 2)]);
+      return add(q, add(mul(side, (v - 0.5) * width), [0, 0, 0.018 * Math.sin(v * PI) + 0.026*Math.sin(u*TAU*2)*Math.cos(v*PI)]));
     }, (u, v) => mix(ribbon[0], ribbon[1], 0.38 + 0.58 * Math.sin(v * PI) ** 2), (u) => mix(knot, f(u * 0.5), 0.5), lag, 4, [1, 1]);
   };
   const bowScale = style === 'moonlit' ? 1.22 : 1.04;
@@ -334,12 +344,12 @@ function wrap(mesh, ch) {
       side * (0.45 + (ch.seed % 5) * 0.03) * bowScale * Math.sin(PI * u),
       knot[1] + 0.34 * bowScale * Math.sin(PI * u) + 0.12 * Math.sin(TAU * u + side * 0.2),
       knot[2] + 0.12 * Math.sin(PI * u)
-    ], 0.21 * bowScale, ribbonStart);
+    ], 0.27 * bowScale, ribbonStart);
     band(u => [
       side * (0.16 * u + 0.38 * u * u + 0.10 * Math.sin(u * TAU)) * bowScale,
       knot[1] - 0.72 * bowScale * u,
       knot[2] + 0.05 + 0.11 * Math.sin(u * PI * 2)
-    ], 0.145 * bowScale, ribbonStart + 0.22);
+    ], 0.19 * bowScale, ribbonStart + 0.22);
   }
   sphere(mesh, knot, [0.14 * bowScale, 0.11 * bowScale, 0.085 * bowScale], ribbon, ribbonStart + 0.10, knot, 4, [9, 8]);
 }
@@ -351,67 +361,77 @@ function wrap(mesh, ch) {
 function buildKoi3D(mesh, len, width, height, orbitR, angleOffset, orbitY, variant, delay) {
   const meta = () => [orbitR, angleOffset, orbitY];
   const isGold = variant === 'gold';
-
-  /* Scale-mottled metallic Koi color function */
-  const koiColor = (u, v, isFin = false) => {
-    const scalePat = 0.06 * Math.sin(u * 62.0) * Math.cos(v * 24.0);
-    if (isGold) {
-      if (isFin) return mix([0.96, 0.56, 0.14], [1.0, 0.92, 0.66], clamp(0.25 + u * 0.70, 0, 1));
-      const dorsal = Math.sin(v * PI);
-      const t = clamp(0.25 + dorsal * 0.58 + (1 - u) * 0.18 + scalePat, 0, 1);
-      return t < 0.5 ? mix([0.42, 0.12, 0.01], [0.98, 0.52, 0.08], t * 2) : mix([0.98, 0.52, 0.08], [1.0, 0.92, 0.56], (t - 0.5) * 2);
-    } else {
-      /* Calico Pearl-Silver Shiro Utsuri Koi with authentic ink markings */
-      if (isFin) return mix([0.46, 0.54, 0.68], [0.92, 0.96, 1.0], clamp(0.25 + u * 0.68, 0, 1));
-      const blotch = Math.sin(u * 16.5 + Math.cos(v * TAU) * 1.4) * Math.cos(u * 8.2 - Math.sin(v * TAU) * 1.1);
-      const isInk = blotch > 0.44 && u > 0.14 && u < 0.72;
-      const t = clamp(0.32 + Math.sin(v * PI) * 0.48 + (1 - u) * 0.16 + scalePat, 0, 1);
-      const silver = t < 0.5 ? mix([0.22, 0.26, 0.34], [0.76, 0.82, 0.90], t * 2) : mix([0.76, 0.82, 0.90], [0.98, 0.99, 1.0], (t - 0.5) * 2);
-      return isInk ? mix(silver, [0.10, 0.12, 0.18], 0.72) : silver;
+  // One fish-space coordinate for every connected part. UV.x is derived from the
+  // actual local X, not the patch's independent parametric u. All share one onset.
+  const waveUV = (u,v,p) => [(0.47-p[0]/len)/0.94, v];
+  const patch = (nu,nv,form,color) => mesh.patch(nu,nv,form,color,meta,delay,5,waveUV);
+  const dark = isGold ? [0.17,.045,.009] : [.10,.15,.20];
+  const mid = isGold ? [.79,.31,.045] : [.48,.58,.67];
+  const light = isGold ? [.96,.72,.27] : [.78,.87,.94];
+  const koiColor=(u,v,fin=false)=>{
+    const dorsal = Math.max(0,Math.sin(v*TAU));
+    let t=clamp(.35+.38*dorsal+.14*Math.sin(PI*u)+.07*Math.sin(u*31+v*17));
+    if(fin) return mix(mid,light,.37+.32*Math.sin(PI*v)+.16*u);
+    let c=mix(dark,mid,clamp(t*1.7));
+    c=mix(c,light,clamp((t-.39)*1.4));
+    if (!isGold) {
+      const b=Math.sin(u*19+Math.cos(v*TAU)*2.4)*Math.cos(u*11-Math.sin(v*TAU)*1.2);
+      c=mix(c,[.06,.095,.13],smoothStep(.31,.63,b)*.85*smoothStep(.12,.24,u)*(1-smoothStep(.73,.9,u)));
     }
+    return c;
   };
-
-  /* 1. Sculpted 3D Fusiform Body Hull (u: 0=nose -> 1=peduncle, v: 0..1 around girth) */
-  mesh.patch(24, 14, (u, v) => {
-    const x = (0.44 - u * 0.86) * len;
-    const girth = Math.pow(Math.sin(Math.pow(clamp(u, 0.002, 0.998), 0.56) * PI), 0.74);
-    const ang = v * TAU;
-    const z = Math.cos(ang) * width * girth;
-    const y = Math.sin(ang) * height * girth * (Math.sin(ang) > 0 ? 1.12 : 0.86);
-    return [x, y, z];
-  }, (u, v) => koiColor(u, v, false), meta, delay, 5, [1, 1]);
-
-  /* 2. Sweeping Forked Veil Caudal Tail Fin (u: 0.78 -> 1.08) */
-  mesh.patch(12, 12, (u, v) => {
-    const k = (v - 0.5) * 2;
-    const fork = 1.0 - 0.38 * Math.exp(-k * k * 8.5) * Math.pow(u, 1.5);
-    const x = (-0.40 - u * 0.46 * fork) * len;
-    const flare = height * (0.34 + 1.55 * Math.pow(u, 0.85));
-    const y = k * flare;
-    const ripple = Math.sin(k * PI * 2.5 + u * 4.0) * width * 0.18 * u;
-    return [x, y, ripple];
-  }, (u, v) => koiColor(0.75 + u * 0.25, v, true), meta, delay + 0.12, 5, [1, 1]);
-
-  /* 3. Pair of Flowing Gossamer Pectoral Fins (Left & Right) */
-  for (const side of [-1, 1]) {
-    mesh.patch(11, 8, (u, v) => {
-      const k = v - 0.5;
-      const env = Math.sin(u * PI * 0.88);
-      const x = (0.18 - u * 0.34 - k * 0.16 * env) * len;
-      const z = side * (width * 0.65 + u * width * 2.35 * (0.72 + 0.28 * Math.cos(k * PI)));
-      const y = -height * 0.30 - u * height * 0.22 + Math.sin(u * PI) * height * 0.16 + k * height * 0.52 * env;
-      return [x, y, z];
-    }, (u, v) => koiColor(0.22 + u * 0.72, v, true), meta, delay + 0.16, 5, [1, 1]);
+  const girth=u=> {
+    const body=Math.pow(Math.sin(PI*Math.pow(clamp(u,.002, .998),.78)),.63);
+    return body*.89 + .11*smoothStep(.68,.95,u);
+  };
+  const surface=(u,v,offset=0)=>{
+    const a=v*TAU,g=girth(u)+offset;
+    return [(0.47-u*.94)*len, Math.sin(a)*height*g*(Math.sin(a)>0?1.09:.90), Math.cos(a)*width*g];
+  };
+  patch(42,24,(u,v)=>surface(u,v),(u,v)=>koiColor(u,v));
+  // Peduncle overlaps caudal root. Root is smaller than hull girth at x=-.43L.
+  patch(24,22,(u,v)=>{
+    const k=(v-.5)*2,fork=1-.37*Math.exp(-k*k*7)*Math.pow(u,1.65);
+    return [(-.421-u*.46*fork)*len,
+      k*height*(.14+1.32*Math.pow(u,.83)) + .045*height*Math.sin(k*TAU+u*5)*u,
+      .035*width*Math.sin(k*PI*9)*u + .12*width*Math.sin(u*PI)*k];
+  },(u,v)=>koiColor(u,v,true));
+  for(const side of [-1,1]){
+    patch(17,13,(u,v)=>{
+      const k=(v-.5)*2,env=Math.sin(u*PI*.83);
+      return [( .22-u*.35+k*.105*env)*len,
+        -.17*height + height*(-.31*u+k*.42*env),
+        side*width*(.50+1.78*u+.12*Math.sin(k*PI*6)*u)];
+    },(u,v)=>koiColor(u,v,true));
+    patch(12,10,(u,v)=>{
+      const k=(v-.5)*2;
+      return [(-.08-.19*u+.075*k*Math.sin(PI*u))*len,-height*(.4+.7*u),side*width*(.17+.72*u)];
+    },(u,v)=>koiColor(u,v,true));
   }
-
-  /* 4. Sculpted Flowing Dorsal Fin Ridge */
-  mesh.patch(14, 6, (u, v) => {
-    const x = (0.16 - u * 0.44) * len;
-    const finH = height * (0.48 + 0.62 * Math.sin(Math.pow(u, 0.72) * PI));
-    const y = height * 0.76 * Math.sin((0.26 + u * 0.50) * PI) + v * finH;
-    const z = Math.sin(u * PI * 2.2) * width * 0.14 * v;
-    return [x, y, z];
-  }, (u, v) => koiColor(0.25 + u * 0.55, v, true), meta, delay + 0.10, 5, [1, 1]);
+  patch(22,9,(u,v)=>{
+    const x=(.12-.49*u)*len;
+    const ub=(.47-x/len)/.94;
+    return [x,height*girth(ub)*.92+v*height*(.15+.56*Math.sin(PI*u)),.05*width*Math.sin(u*PI*8)*v];
+  },(u,v)=>koiColor(u,v,true));
+  const orb=(pos,sz,col)=>patch(10,12,(u,v)=>{
+    const a=u*PI,b=v*TAU;return [pos[0]+sz[0]*Math.sin(a)*Math.cos(b),pos[1]+sz[1]*Math.cos(a),pos[2]+sz[2]*Math.sin(a)*Math.sin(b)];
+  },()=>col);
+  // Rounded, readable eye sockets and dark pupils on both shoulders of the head.
+  for (const side of [-1,1]) {
+    const a=side>0?.13:.37;
+    const root=surface(.16,a,.025);
+    orb(root,[.067*len,.16*height,.16*width],isGold?[.54,.22,.04]:[.39,.46,.53]);
+    const pupil=add(root,[.012*len,.10*height,side*.06*width]);
+    orb(pupil,[.042*len,.12*height,.11*width],[.012,.015,.018]);
+    orb(add(pupil,[.013*len,.07*height,side*.045*width]),[.013*len,.045*height,.04*width],[.92,.95,.98]);
+    // Gill arc and short barbels are actual connected shapes, not glowing marks.
+    patch(16,3,(u,v)=>{const a=side>0?.05+.28*u:.45-.28*u;return surface(.28+.045*Math.sin(u*PI)+(v-.5)*.012,a,.012);},()=>dark);
+    patch(12,5,(u,v)=>{
+      const a=v*TAU;return [.445*len+.06*len*Math.sin(u*PI*.75),-.08*height-.17*height*u,side*(.09*width+.38*width*u)+.012*Math.cos(a)];
+    },()=>mix(mid,light,.43));
+  }
+  // Muzzle/mouth with a smooth dark seam on the front.
+  patch(14,4,(u,v)=>surface(.018+(v-.5)*.010,.07+.37*u,.007),()=>dark);
 }
 
 /* ==================== 3. SCULPTED 3D ABYSSAL JELLYFISH (kinds 6, 7, 8) ==================== */
@@ -423,8 +443,8 @@ function buildJellyfish(mesh, ch) {
   mesh.patch(26, 40, (u, v) => {
     const phi = u * PI * 0.56;
     const az = v * TAU;
-    const rib = 1.0 + 0.045 * Math.cos(az * 16.0) * Math.pow(Math.sin(phi), 1.4);
-    const scallop = 0.05 * Math.cos(az * 16.0) * Math.pow(u, 4.0);
+    const rib = 1.0 + 0.021 * Math.cos(az * 16.0) * Math.pow(Math.sin(phi), 1.4);
+    const scallop = 0.028 * Math.cos(az * 16.0) * Math.pow(u, 4.0);
     const rad = 1.18 * Math.sin(phi) * rib;
     const y = bellY + 0.78 * Math.cos(phi) - scallop;
     return [rad * Math.cos(az), y, rad * Math.sin(az)];
@@ -464,7 +484,7 @@ function buildJellyfish(mesh, ch) {
     mesh.patch(24, 7, (u, v) => {
       const k = (v - 0.5) * 2;
       const ruff = Math.sin(u * 24.0 + a * 1.7) * 0.08 * (0.3 + 0.7 * u);
-      const wid = (0.16 * (1 - u * 0.62) + 0.04 * Math.sin(u * 18.0));
+      const wid = (0.11 * (1 - u * 0.72) + 0.022 * Math.sin(u * 18.0+a));
       const px = bx + Math.cos(az + 0.5 * u) * (u * 0.20) - Math.sin(az) * (k * wid) + ruff;
       const pz = bz + Math.sin(az + 0.5 * u) * (u * 0.20) + Math.cos(az) * (k * wid);
       const py = bellY + 0.10 - u * 2.18;
@@ -475,96 +495,86 @@ function buildJellyfish(mesh, ch) {
   /* 4. Twenty-Four Gossamer Flowing Rim Tentacles (kind = 7) */
   for (let k = 0; k < 24; k++) {
     const az = (k / 24) * TAU + (rand() - 0.5) * 0.08;
-    const rad = 0.72 + (k % 3) * 0.18;
+    const rad = 1.15 + (rand() - .5)*.045;
     const len = 1.65 + rand() * 0.95;
     const phase = rand() * TAU;
     const bx = Math.cos(az) * rad, bz = Math.sin(az) * rad;
     const isViolet = k % 3 === 0;
     mesh.patch(20, 3, (u, v) => {
-      const s = (v - 0.5) * 0.024 * (1 - u * 0.55);
+      const s = (v - 0.5) * (0.035 + 0.009*Math.sin(k*3)) * (1 - u * 0.85);
       const sway = Math.sin(u * 5.2 + phase) * 0.10 * u;
       const x = bx * (1 - u * 0.18) + sway - Math.sin(az) * s;
       const z = bz * (1 - u * 0.18) + Math.cos(u * 4.4 + phase) * 0.08 * u + Math.cos(az) * s;
-      const y = bellY - 0.06 - u * len;
+      const y = bellY - 0.14 - u * len;
       return [x, y, z];
     }, (u) => isViolet
       ? mix([0.36, 0.16, 0.78], [0.92, 0.62, 1.0], 1 - u * 0.72)
       : mix([0.08, 0.34, 0.72], [0.58, 0.94, 1.0], 1 - u * 0.72),
-      () => [bx, bellY - 0.06, bz], 0.85 + (k / 24) * 0.55, 7, [1, 1]);
+      () => [bx, bellY - 0.14, bz], 0.85 + (k / 24) * 0.55, 7, [1, 1]);
   }
 }
 
 /* ==================== 4. SCULPTED 3D RISING PHOENIX (kinds 1, 9) ==================== */
 function buildPhoenix(mesh, ch) {
-  /* 1. Sculpted Sleek Firebird Torso, Neck & Crowned Head (kind = 1) */
-  mesh.patch(24, 12, (u, v) => {
-    const y = lerp(-0.62, 1.02, u);
-    const ang = v * TAU;
-    /* Plump golden chest at u=0.45, graceful S-neck at u=0.75, crested head at u=0.92 */
-    const rx = (u < 0.68 ? 0.24 * Math.sin(clamp(u / 0.68, 0.02, 0.99) * PI) : 0.085 * Math.sin(clamp((u - 0.62) / 0.38, 0.02, 0.99) * PI)) + 0.025;
-    const rz = rx * 1.18;
-    const neckS = u > 0.62 ? Math.sin((u - 0.62) * PI * 1.6) * 0.12 : 0;
-    return [Math.cos(ang) * rx, y, Math.sin(ang) * rz + neckS];
-  }, (u, v) => {
-    const t = clamp(0.32 + Math.sin(v * PI) * 0.48 + u * 0.22, 0, 1);
-    return t < 0.5 ? mix([0.62, 0.10, 0.01], [1.0, 0.48, 0.06], t * 2) : mix([1.0, 0.48, 0.06], [1.0, 0.94, 0.58], (t - 0.5) * 2);
-  }, (u) => [0, -1.8 + u * 0.6, 0], 0.08, 1, [1, 1]);
-
-  /* Crown Crest Plumes */
-  for (let c = 0; c < 3; c++) {
-    const spread = (c - 1) * 0.16;
-    mesh.patch(12, 4, (u, v) => {
-      const k = (v - 0.5) * 0.055 * Math.sin(u * PI);
-      return [spread * u + k, 0.98 + u * 0.44 - u * u * 0.08, 0.06 - u * 0.18];
-    }, (u) => mix([1.0, 0.52, 0.08], [1.0, 0.96, 0.68], u), () => [0, 0.96, 0], 0.38 + c * 0.08, 1, [1, 1]);
+  const pal=[[.19,.018,.008],[.82,.18,.023],[.96,.57,.13]];
+  const shade=(u,v)=>mix(mix(pal[0],pal[1],.5+.35*Math.sin(PI*v)),pal[2],.22+.36*(1-u));
+  const core=[.05,.12,.10];
+  // A layered, three-quarter anatomical body: full chest, S-neck, head and beak.
+  sphere(mesh, core,[.30,.58,.29], [pal[0],pal[1]], .08,[0,-.45,0],2,[19,18]);
+  sphere(mesh,[.09,.42,.13],[.20,.35,.20],[pal[0],pal[2]],.14,core,2,[14,14]);
+  const neck=stem(mesh,[.07,.36,.10],[.22,.98,.15],-.15,.18,.13,22,12,pal);
+  sphere(mesh,[.23,.96,.15],[.19,.19,.15],[pal[0],pal[2]],.20,[.1,.50,.1],2,[14,14]);
+  mesh.patch(13,12,(u,v)=>{
+    const a=v*TAU,r=.08*Math.pow(1-u,.75);
+    return [.31+.29*u,.94-.09*u*u+r*Math.cos(a),.17+r*Math.sin(a)];
+  },(u)=>mix([.53,.16,.02],[1,.65,.19],u),()=>[.31,.94,.17],.22,1);
+  for(const side of [-1,1]){
+    const e=[.28,.99,.15+side*.125];
+    sphere(mesh,e,[.048,.048,.024],[[.015,.01,.009],[.055,.025,.012]],.23,e,2,[9,8]);
+    sphere(mesh,add(e,[.013,.018,side*.021]),[.013,.013,.01],[[.8,.42,.08],[1,.86,.38]],.26,e,2,[6,6]);
   }
-
-  /* 2. Five Long Flowing Ribbon Tail Plumes Descending & Swirling (kind = 1) */
-  for (let tIdx = 0; tIdx < 5; tIdx++) {
-    const spread = (tIdx - 2) * 0.22;
-    const len = 1.65 - Math.abs(tIdx - 2) * 0.20;
-    mesh.patch(22, 6, (u, v) => {
-      const k = (v - 0.5) * 2;
-      const wid = (0.11 * Math.sin(u * PI * 0.9) + 0.025) * (1 - u * 0.35);
-      const waveX = spread * Math.pow(u, 0.85) + Math.sin(u * 5.2 + tIdx) * 0.14 * u;
-      const y = -0.56 - u * len;
-      const z = -0.08 - Math.cos(u * 4.0 + tIdx) * 0.14 * u;
-      return [waveX + k * wid, y, z + Math.abs(k) * 0.02];
-    }, (u, v) => {
-      const edge = Math.abs(v - 0.5) * 2;
-      const heat = clamp(0.88 - u * 0.62 + edge * 0.18, 0.12, 1.0);
-      return heat < 0.5 ? mix([0.48, 0.05, 0.01], [0.98, 0.42, 0.05], heat * 2) : mix([0.98, 0.42, 0.05], [1.0, 0.92, 0.52], (heat - 0.5) * 2);
-    }, () => [0, -0.56, 0], 0.28 + tIdx * 0.09, 1, [1, 1]);
+  for(let i=0;i<5;i++){
+    const angle=i*.20-.2;
+    petal(mesh,[.17,.99,.08-i*.02],.54,.3,-.3,{angle:1.55+angle,len:.70-i*.042,width:.10,shape:'point',cup:-.48,twist:.35,res:[14,6]},pal,.30+i*.09,ch.seed+i);
   }
-
-  /* 3. Twenty-Eight Individually Sculpted 3D Curved Layered Wing Feather Blades (kind = 9) */
-  const feathersPerWing = 14;
-  for (const side of [-1, 1]) {
-    for (let f = 0; f < feathersPerWing; f++) {
-      const ff = f / (feathersPerWing - 1); /* 0 = soaring upper primary -> 1 = lower secondary */
-      const span = 2.05 - ff * 0.88;
-      const riseY = 1.38 - ff * 1.68;
-      const rootY = 0.38 - ff * 0.52;
-      const bladeW = 0.18 - ff * 0.04;
-      const zLayer = -ff * 0.18;
-      const delay = 0.36 + ff * 0.62;
-
-      mesh.patch(18, 6, (u, v) => {
-        const k = (v - 0.5) * 2;
-        const env = Math.pow(Math.sin(u * PI * 0.92), 0.72) * (1 - 0.28 * u);
-        const x = side * (0.14 + u * span);
-        /* Dramatic soaring crescent arc matching phoenix.py @ 02:42! */
-        const y = rootY + Math.pow(u, 0.72) * riseY + Math.sin(u * PI) * (0.34 - ff * 0.16) + k * bladeW * env;
-        const z = zLayer - 0.24 * u * u + 0.06 * Math.sin(u * PI) + 0.025 * (1 - Math.abs(k));
-        return [x, y, z];
-      }, (u, v) => {
-        const edge = Math.pow(Math.abs(v - 0.5) * 2, 2.5);
-        /* Hot gold shoulder core -> blazing molten orange -> glowing crimson-amber tips */
-        const heat = clamp(0.95 - u * 0.56 - ff * 0.22 + edge * 0.24, 0.14, 1.0);
-        return heat < 0.5
-          ? mix([0.52, 0.06, 0.01], [1.0, 0.44, 0.05], heat * 2)
-          : mix([1.0, 0.44, 0.05], [1.0, 0.95, 0.60], (heat - 0.5) * 2);
-      }, (u) => [side * 0.14, rootY - 0.25 * (1 - u), zLayer], delay, 9, [1, 1]);
+  // Feather rachis and cupped surface, each connected to a common anatomical root.
+  const feather=(root,tip,width,lag,kind,seed)=>{
+    const r=rng(seed),phase=r()*TAU;
+    const delta=sub(tip,root), side=norm([-delta[1],delta[0],0]);
+    const path=(u)=>add(mix(root,tip,u),[.045*Math.sin(u*PI)*Math.sin(phase),.12*Math.sin(u*PI),-.11*Math.sin(u*PI)]);
+    mesh.patch(20,9,(u,v)=>{
+      const k=v*2-1,env=Math.pow(Math.sin(PI*u),.66)*(1-.24*u);
+      const serr=1+.055*Math.sin(PI*u*21+phase);
+      return add(path(u),add(mul(side,k*width*env*serr),[0,0,.08*env*(1-k*k)+.028*Math.sin(u*PI*22)*Math.abs(k)*env]));
+    },(u,v)=>{
+      const k=Math.abs(v*2-1);
+      const t=clamp(.21+.49*(1-u)+.13*(1-k)+.08*Math.sin(u*PI*23+phase));
+      return mix(mix(pal[0],pal[1],t),pal[2],.18+.27*(1-k)*Math.sin(PI*u));
+    },()=>root,lag,kind,[1,1]);
+  };
+  for(let i=0;i<9;i++){
+    const k=(i-4)/4;
+    feather([k*.085,-.35,-.10],[k*.65+.11*Math.sin(i*2),-2.06+.42*Math.abs(k),-.22+.18*Math.cos(i)],.12+.028*Math.sin(i),.37+i*.075,1,ch.seed+100+i);
+  }
+  for(const side of [-1,1]){
+    const bias=side===1?.15:-.04;
+    // Elbow/humerus covert mass gives believable joint, feather layers and thickness.
+    sphere(mesh,[side*.26,.36,-.015],[.29,.22,.19],[pal[0],pal[1]],.29,[side*.10,.30,0],2,[13,12]);
+    for(let f=0;f<15;f++){
+      const q=f/14;
+      const root=[side*(.17+.79*Math.sin(q*PI*.65)), .38+.50*Math.sin(q*PI*.80),-.08-.06*q];
+      const tip=[side*(.91+1.38*Math.sin(q*PI*.85)), .11+1.57*Math.cos(q*PI*.76)+bias, -.22-.20*q+side*.08*q];
+      feather(root,tip,.17-.04*q,.55+q*.44,9,ch.seed+f*31+side*100);
+    }
+    for(let f=0;f<11;f++){
+      const q=f/10;
+      const root=[side*(.14+.37*q),.31+.50*q,-.015+.03*q];
+      const tip=[side*(.55+1.20*q),.02+.83*q+bias,.09-.09*q];
+      feather(root,tip,.115,.38+q*.28,9,ch.seed+500+f*29+side*100);
+    }
+    for(let f=0;f<8;f++){
+      const q=f/7;
+      feather([side*.09,.26+.26*q,.25],[side*(.26+.63*q),.17+.48*q,.31-.08*q],.075,.35+q*.25,9,ch.seed+800+f+side*50);
     }
   }
 }
@@ -586,17 +596,24 @@ function buildButterfly(mesh) {
     sphere(mesh, tip, [0.032, 0.032, 0.032], [[0.45, 0.88, 1.0], [1.0, 1.0, 1.0]], 0.55, base, 2, [5, 5]);
   }
 
+  sphere(mesh,[0,.25,.12],[.115,.28,.115],[[.025,.04,.06],[.18,.31,.36]],.17,[0,.10,.08],2,[14,12]);
+  sphere(mesh,[0,.51,.12],[.095,.12,.095],[[.025,.04,.06],[.13,.24,.32]],.19,[0,.25,.08],2,[12,10]);
+  for(let i=0;i<7;i++) {
+    const r=.075*(1-i*.072);
+    sphere(mesh,[0,-.10-i*.10,.10],[r,.077,r],[[.025,.04,.075],[.16,.24,.33]],.22+i*.024,[0,.1,.08],2,[8,8]);
+  }
+  for(const side of [-1,1]) sphere(mesh,[side*.071,.545,.15],[.035,.042,.039],[[.008,.012,.022],[.03,.08,.12]],.24,[0,.5,.12],2,[8,8]);
   /* 2. High-Density Sculpted Forewings & Hindwings with Raised Crystalline Venation (kind = 9) */
   for (const side of [-1, 1]) {
     /* Forewing */
     mesh.patch(24, 20, (u, v) => {
-      const ang = lerp(-0.18, 1.04, v);
-      const env = Math.pow(Math.sin(clamp(v * 1.06, 0.02, 0.98) * PI), 0.70);
+      const ang = lerp(-0.40, 1.18, v);
+      const env = Math.pow(Math.sin(clamp(v * 1.02, 0.03, 0.97) * PI), 0.48);
       const scallop = 1.0 + 0.045 * Math.sin(v * PI * 9.0) * Math.pow(u, 2.0);
       const reach = (0.58 + 1.34 * env) * scallop;
-      const r = 0.08 + u * reach;
+      const r = 0.025 + u * reach;
       const x = side * Math.cos(ang) * r;
-      const y = 0.12 + Math.sin(ang) * r * 0.92;
+      const y = 0.12 + Math.sin(ang) * r * 1.06;
       /* Subtle 3D camber + raised radial crystal veins */
       const veinRidge = 0.022 * Math.pow(0.5 + 0.5 * Math.cos(v * PI * 14.0), 6.0) * u;
       const z = 0.06 + 0.12 * Math.sin(u * PI) * env + veinRidge;
@@ -604,22 +621,20 @@ function buildButterfly(mesh) {
     }, (u, v) => {
       const vein = Math.pow(0.5 + 0.5 * Math.cos(v * PI * 14.0), 10.0);
       const outerRim = Math.pow(u, 6.0);
-      const darkMargin = smoothStep(0.84, 0.96, u) * (1.0 - outerRim * 0.7);
+      const darkMargin = smoothStep(0.86, 0.98, u);
       const t = clamp(0.18 + (1 - u) * 0.42 + vein * 0.44 + outerRim * 0.36 - darkMargin * 0.32, 0.06, 1.0);
-      return t < 0.5
-        ? mix([0.04, 0.12, 0.42], [0.16, 0.72, 0.98], t * 2)
-        : mix([0.16, 0.72, 0.98], [0.90, 0.98, 1.0], (t - 0.5) * 2);
-    }, () => [side * 0.08, 0.12, 0.06], 0.32, 9, [1, 1]);
+      return mix(mix([.018,.05,.22],[.08,.48,.76],t),[.014,.022,.048],darkMargin*.95);
+    }, () => [side * 0.025, 0.12, 0.06], 0.32, 9, [1, 1]);
 
     /* Hindwing */
     mesh.patch(20, 16, (u, v) => {
-      const ang = lerp(-1.32, -0.18, v);
+      const ang = lerp(-1.45, -0.23, v);
       const env = Math.pow(Math.sin(clamp(v, 0.02, 0.98) * PI), 0.72);
       const scallop = 1.0 + 0.055 * Math.sin(v * PI * 7.0) * Math.pow(u, 2.0);
       const reach = (0.42 + 0.98 * env) * scallop;
-      const r = 0.06 + u * reach;
+      const r = 0.025 + u * reach;
       const x = side * Math.cos(ang) * r;
-      const y = -0.02 + Math.sin(ang) * r * 1.04;
+      const y = 0.07 + Math.sin(ang) * r * 1.04;
       const veinRidge = 0.018 * Math.pow(0.5 + 0.5 * Math.cos(v * PI * 10.0), 6.0) * u;
       const z = 0.02 + 0.09 * Math.sin(u * PI) * env + veinRidge;
       return [x, y, z];
@@ -627,10 +642,8 @@ function buildButterfly(mesh) {
       const vein = Math.pow(0.5 + 0.5 * Math.cos(v * PI * 10.0), 10.0);
       const outerRim = Math.pow(u, 6.0);
       const t = clamp(0.16 + (1 - u) * 0.38 + vein * 0.42 + outerRim * 0.34, 0.06, 1.0);
-      return t < 0.5
-        ? mix([0.05, 0.10, 0.40], [0.22, 0.64, 0.96], t * 2)
-        : mix([0.22, 0.64, 0.96], [0.88, 0.96, 1.0], (t - 0.5) * 2);
-    }, () => [side * 0.06, -0.02, 0.02], 0.52, 9, [1, 1]);
+      return mix(mix([.025,.07,.22],[.08,.51,.81],t),[.015,.024,.05],smoothStep(.84,.98,u)*.94);
+    }, () => [side * 0.025, 0.07, 0.02], 0.52, 9, [1, 1]);
   }
 }
 
@@ -696,19 +709,19 @@ function flower(mesh, ch, head, index) {
       const from = local([0.03 * Math.cos(angle), 0.03 * Math.sin(angle), 0.075]);
       const to = local([r * Math.cos(angle), r * Math.sin(angle), h * (0.86 + rr() * 0.24)]);
       stem(mesh, from, to, (i % 2 ? 1 : -1) * 0.055 * s, delay + 0.32 + (i / n) * 0.18, thick * s, 9, 5, filColor);
-      mesh.gem(to, [0.036 * s, 0.048 * s, 0.030 * s], shade, delay + 0.85, from, 2);
+      sphere(mesh, to, [0.017 * s, 0.029 * s, 0.016 * s], shade, delay + 0.85, from, 2, [7,6]);
     }
   };
 
   switch (ch.type) {
     case 'rose': {
-      const layers = 6;
+      const layers = 7;
       for (let l = 0; l < layers; l++) {
         const t = l / (layers - 1);
-        const n = Math.round(lerp(8, 3, t));
+        const n = Math.round(lerp(7, 3, t));
         const outer = lerp(1.04, 0.18, Math.pow(t, 0.90));
-        const root = lerp(0.15, 0.022, t);
-        const height = lerp(-0.22, 0.40, t);
+        const root = lerp(0.045, 0.006, t);
+        const height = lerp(-0.21, 0.34, t);
         const depth = lerp(0.50, 0.24, t);
         const res = s > 0.75 ? [17, 10] : [13, 8];
         for (let j = 0; j < n; j++) {
@@ -717,13 +730,14 @@ function flower(mesh, ch, head, index) {
             mesh, p, s, rx, ry, a,
             outer * (0.88 + rr() * 0.20), root,
             height + (rr() - 0.5) * 0.12,
-            PI / n * (1.24 + rr() * 0.22),
+            PI / n * (1.60 + rr() * 0.24),
             depth * (0.90 + rr() * 0.18),
-            0.026, pal, delay + l * 0.22 + (j / n) * 0.16,
+            0.045, pal, delay + (layers-1-l) * 0.15 + (j / n) * 0.16,
             ch.seed + index * 1371 + l * 811 + j * 91, res
           );
         }
       }
+      sphere(mesh, local([0,0,0.16]), [s*0.20,s*0.20,s*0.20], [pal[0],pal[1]], delay+0.24, p, 2, [9,8]);
       if (s > 0.55) {
         for (let j = 0; j < 5; j++) {
           petal(mesh, local([0, 0, -0.13]), s, rx, ry, {
@@ -737,19 +751,31 @@ function flower(mesh, ch, head, index) {
     case 'spider_lily': {
       /* 12 long recurved undulating scarlet spider-lily petals + 14 dramatic arching scarlet filaments with white anthers! */
       const crimsonFil = [[0.52, 0.02, 0.06], [0.98, 0.14, 0.24], [1.0, 0.65, 0.72]];
-      ring(6, { len: 0.96, radial: 0.04, width: 0.13, shape: 'spider', ruffle: 0.05, closedCurl: 1.25, res: [16, 6] }, 0.05, 0, 0.25);
-      ring(6, { len: 0.82, radial: 0.03, width: 0.11, shape: 'spider', ruffle: 0.055, height: 0.06, closedCurl: 1.30, res: [14, 6] }, 0.22, PI / 6, 0.25);
-      stamens(12, 0.88, 0.68, [[0.92, 0.86, 0.74], [1.0, 0.98, 0.92]], crimsonFil, 0.0075);
+      ring(6, { len: 0.96, radial: 0.04, width: 0.079, shape: 'spider', ruffle: 0.05, closedCurl: 1.25, res: [16, 6] }, 0.05, 0, 0.25);
+      ring(6, { len: 0.82, radial: 0.03, width: 0.065, shape: 'spider', ruffle: 0.055, height: 0.06, closedCurl: 1.30, res: [14, 6] }, 0.22, PI / 6, 0.25);
+      stamens(12, 1.14, 0.78, [[0.92, 0.86, 0.74], [1.0, 0.98, 0.92]], crimsonFil, 0.0075);
       sphere(mesh, local([0, 0, 0.04]), [0.09 * s, 0.09 * s, 0.07 * s], [[0.45, 0.04, 0.06], [0.98, 0.24, 0.30]], delay, p, 2, [7, 6]);
       break;
     }
 
     case 'moonflower': {
-      /* Lush fivefold pearlescent Moonflower chalice with fine luminous ridges */
-      ring(5, { len: 1.08, radial: 0.04, width: 0.56, shape: 'moon', ruffle: 0.035, closedCurl: 1.15, res: [20, 12] }, 0.05, 0, 0.24);
-      ring(5, { len: 0.76, radial: 0.03, width: 0.42, shape: 'moon', height: 0.10, ruffle: 0.03, closedCurl: 1.25, res: [16, 10] }, 0.26, PI / 5, 0.24);
-      stamens(6, 0.22, 0.42, [[0.65, 0.78, 0.92], [1.0, 0.98, 0.88]], nightBlade, 0.0085);
-      sphere(mesh, local([0, 0, 0.16]), [0.11 * s, 0.11 * s, 0.08 * s], [[0.46, 0.64, 0.76], [0.98, 0.99, 0.94]], delay + 0.32, p, 2, [8, 7]);
+      // Continuous five-lobed trumpet, not overlapping flat rosette petals.
+      const form=(u,v,open)=>{
+        const a=v*TAU+phase;
+        const lobe=.83+.13*Math.cos(a*5-phase*5)+.025*Math.sin(a*11+phase);
+        const flare=.055+1.16*Math.pow(u,1.4)*lobe;
+        const r=lerp(.045+.14*u,flare,open);
+        const zOpen=-.14+.63*Math.pow(u,.73)-.08*Math.pow(u,6)+.085*Math.cos(a*5-phase*5)*Math.pow(u,2);
+        const zClose=-.14+.92*u;
+        return local([Math.cos(a)*r,Math.sin(a)*r,lerp(zClose,zOpen,open)]);
+      };
+      const tone=(u,v)=>{
+        const rib=.07*Math.pow(.5+.5*Math.cos(v*TAU*10),4);
+        return mix(mix([.11,.23,.25],[.54,.66,.73],smoothStep(.05,.55,u)),[.78,.86,.87],smoothStep(.30,.94,u)*(.90+rib));
+      };
+      mesh.patch(35,80,(u,v)=>form(u,v,1),tone,(u,v)=>form(u,v,0),delay,0);
+      sphere(mesh,local([0,0,-.025]),[.068*s,.068*s,.14*s],[[.10,.24,.18],[.62,.68,.30]],delay+.52,p,2,[10,9]);
+      stamens(5,.12,.34,[[.36,.48,.30],[.78,.75,.46]],nightBlade,.0065);
       break;
     }
 
@@ -778,12 +804,12 @@ function lavender(mesh, ch) {
     const z = (layer - 1) * 0.34 + (random() - 0.5) * 0.24;
     const base = [(rank - 4.5) * 0.055, -2.48, (layer - 1) * 0.11];
     const tip = [x, y, z];
-    const line = stem(mesh, base, tip, -0.16 + 0.32 * random(), 0.05 + k * 0.022, 0.016, 12, 6);
+    const line = stem(mesh, base, tip, -0.42 + 0.84 * random(), 0.05 + k * 0.022, 0.016, 12, 6);
     if (k % 2 === 0) {
       leaf(mesh, line(0.30), k % 4 ? 2.55 : 0.61, 0.50, 0.065, 0.08, 0.45 + k * 0.025);
     }
     for (let i = 0; i < 12; i++) {
-      const u = 0.58 + i * 0.036;
+      const u = 0.56 + i * 0.036 + (random()-.5)*.012;
       const center = line(u);
       const radius = (0.092 - 0.044 * (i / 12)) * (0.84 + random() * 0.30);
       for (let j = 0; j < 4; j++) {
@@ -798,10 +824,10 @@ function lavender(mesh, ch) {
           clamp(Math.sin(angCloud) * reach * 0.85, -2.4, 2.4)
         ];
         const flDelay = 0.15 + (i / 12) * 1.15 + (k / 31) * 0.75;
-        mesh.gem(p, [0.045, 0.090, 0.045], colors, flDelay, cloudPos, 2);
+        sphere(mesh,p,[.033+random()*.010,.057+random()*.020,.037+random()*.010],colors,flDelay,cloudPos,2,[4,5]);
         if ((i + j) % 2 === 0) {
           const lobe = [p[0] + Math.cos(a) * 0.026, p[1] + 0.026, p[2] + Math.sin(a) * 0.026];
-          mesh.gem(lobe, [0.032, 0.049, 0.032], colors, flDelay + 0.16, cloudPos, 2);
+          mesh.gem(lobe, [0.022, 0.034, 0.026], colors, flDelay + 0.16, cloudPos, 2);
         }
       }
     }
@@ -815,7 +841,7 @@ function build(ch) {
   if (ch.type === 'koi') {
     /* Two high-density sculpted 3D Koi (Gold & Calico Silver) orbiting in Yin-Yang! */
     buildKoi3D(mesh, 2.05, 0.30, 0.36, 0.96, 0.25, 0.0, 'gold', 0.05);
-    buildKoi3D(mesh, 2.05, 0.30, 0.36, 0.96, 0.25 + PI, 0.0, 'silver', 0.25);
+    buildKoi3D(mesh, 2.05, 0.30, 0.36, 0.96, 0.25 + PI, 0.0, 'silver', 0.35);
     return mesh.array();
   }
 
@@ -840,18 +866,35 @@ function build(ch) {
     return mesh.array();
   }
 
+  if(ch.type==='sakura'){
+    const wood=[[.085,.035,.025],[.27,.13,.075],[.47,.25,.16]];
+    const base=[-1.25,-2.12,-.12], end=[.34,1.58,-.12];
+    const trunk=stem(mesh,base,end,-.55,.05,.082,30,11,wood);
+    ch.heads.forEach((head,i)=>{
+      const [x,y,z]=head;
+      const t=clamp((y+1.85)/3.6-.12+(i%3)*.04,.22,.95);
+      const start=trunk(t),tip=[x,y-.058,z-.048];
+      const path=stem(mesh,start,tip,(i%2?-.28:.22),.15+i*.06,.025+head[3]*.009,17,7,wood);
+      const bud=path(.77);
+      if(i%3===0) sphere(mesh,add(bud,[.035,.06,.025]),[.065,.095,.06],[[.34,.065,.16],[.87,.36,.53]],.61+i*.08,bud,2,[10,8]);
+      if(i%4===1) leaf(mesh,path(.48),i%2?2.5:.35,.33,.085,.045,.7+i*.06,.1,blade);
+      flower(mesh,ch,head,i);
+    });
+    return mesh.array();
+  }
+
   /* Botanical Chapters (Rose, Spider Lily, Moonflower, Sakura, Lotus & 5-Koi Sanctuary) */
   const leafPal = ch.type === 'moonflower' ? nightBlade : blade;
   const stemBaseDelay = 0.06;
 
   ch.heads.forEach((head, i) => {
     const [x, y, z] = head;
-    const base = [(i - (ch.heads.length - 1) / 2) * 0.14, ch.type === 'spider_lily' ? -1.92 : -2.50, (i % 2) * 0.12 - 0.06];
+    const base = ch.type==='moonflower' ? [i===0?-.20:(i===1?-1.12:1.02),-2.20,-.10+i*.035] : ch.type==='lotus_koi' ? [x*.82,-.92,z-.28] : [(i - (ch.heads.length - 1) / 2) * 0.17, ch.type === 'spider_lily' ? -1.72 : -2.44, (i % 2) * 0.15 - 0.06];
     const tip = [x, y - 0.05, z - 0.032];
     const sDelay = stemBaseDelay + i * (ch.type === 'sakura' ? 0.055 : 0.12);
     const path = stem(mesh, base, tip, (i % 2 ? -1 : 1) * (0.20 + 0.30 * r()), sDelay, ch.type === 'sakura' ? 0.028 : 0.032, 16, 7, leafPal);
 
-    const leafCount = ch.type === 'spider_lily' ? 1 : ch.type === 'sakura' ? 1 : ch.type === 'moonflower' ? 4 : 3;
+    const leafCount = ch.type === 'spider_lily' ? 1 : ch.type === 'sakura' ? 1 : ch.type === 'moonflower' ? 3 : ch.type==='lotus_koi'?0:3;
     for (let j = 0; j < leafCount; j++) {
       const t = 0.22 + 0.18 * j + (r() - 0.5) * 0.05;
       const start = path(t), left = (i + j) % 2 === 0;
@@ -872,13 +915,15 @@ function build(ch) {
   if (ch.wrapStyle && ch.wrapStyle !== 'none') wrap(mesh, ch);
 
   if (ch.type === 'lotus_koi') {
-    /* Broad sculpted floating lily pads + 5 sculpted 3D miniature golden koi orbiting around! */
-    leaf(mesh, [-0.18, -1.68, 0.06], 2.94, 1.72, 0.52, 0.18, 0.18, 0.06);
-    leaf(mesh, [0.18, -1.64, -0.06], 0.18, 1.52, 0.48, 0.15, 0.34, 0.06);
-    leaf(mesh, [0.02, -1.78, 0.28], 1.57, 0.72, 0.36, 0.08, 0.46, 0.12);
-    for (let k = 0; k < 5; k++) {
-      buildKoi3D(mesh, 0.88, 0.13, 0.15, 1.48, (k / 5) * TAU, -1.32, 'gold', 0.95 + k * 0.18);
+    // Circular lily pads, slit at the stem and scalloped at the rim, on a distinct water plane.
+    const pads=[[-1.0,-.99,.00,.58],[.96,-1.00,-.28,.63],[-.15,-1.07,-.74,.52],[.30,-1.07,.60,.43]];
+    for (let i=0;i<pads.length;i++) {
+      const [x,y,z,r]=pads[i];
+      const f=(u,v)=>{const a=.12+v*(TAU-.24)+i*.6, radius=r*u*(1+.035*Math.sin(a*10)+.023*Math.cos(a*7));return [x+Math.cos(a)*radius,y+.035*Math.sin(a*6)*u*u,z+Math.sin(a)*radius];};
+      mesh.patch(15,42,f,(u,v)=>mix([.055,.15,.055],[.25,.49,.15],.50+.26*Math.sin(v*TAU*12)**2+.15*u),()=>[x,y,z],.45+i*.16,1);
     }
+    for (let k=0;k<5;k++) buildKoi3D(mesh,.74,.095,.115,1.64+(k%2)*.12,(k/5)*TAU,-1.24-.055*(k%2),'gold',1.0+k*.16);
+
   }
 
   return mesh.array();

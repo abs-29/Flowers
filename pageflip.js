@@ -1,5 +1,5 @@
-/* Herbarium of Light — Vol. V Realistic 3D Curved Hardcover Page-Flip Engine.
-   Inextensible 28x18 flexible WebGL paper mesh with diagonal thumb-curl lead,
+/* Herbarium of Light — Vol. VI GPU-deformed 3D Curved Hardcover Page-Flip Engine.
+   Inextensible 30x20 flexible WebGL paper mesh with diagonal thumb-curl lead,
    curvature-aware gallery lighting, gilded edge highlight, dual-layer cast shadows,
    strict WebGL attrib hygiene, hover corner peel, and drag-to-turn. */
 (() => {
@@ -10,19 +10,40 @@ const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
 const leafVS = `
 precision mediump float;
-attribute vec3 aPos;
-attribute vec3 aNormal;
 attribute vec2 aUv;
+uniform float uDir;
+uniform float uProgress;
+uniform float uPeelY;
 varying vec3 vNormal;
 varying vec2 vUv;
 varying float vLift;
-void main() {
-  float D = 3.35;
-  float proj = D / (D - aPos.z);
-  gl_Position = vec4(aPos.x * proj, aPos.y * proj, -aPos.z * 0.25, 1.0);
-  vNormal = aNormal;
-  vUv = aUv;
-  vLift = aPos.z;
+const float PI=3.14159265;
+float angleAt(float s,float v) {
+  float p=clamp(uProgress+(v-(1.0-uPeelY))*.30*sin(PI*uProgress)*(.14+.86*s),0.0,1.0);
+  float bend=sin(PI*p)*(.96*cos(PI*p)+.30*sin(PI*p));
+  return clamp(PI*p+bend*(s-.34),0.0,PI);
+}
+vec3 sheet(vec2 uv){
+  float s=uv.x,v=uv.y,rx=0.0,rz=0.0;
+  // Fixed GPU quadrature along arc length: static mesh is never rebuilt/uploaded per frame.
+  for(int i=0;i<12;i++){
+    float q=(float(i)+.5)*s/12.0;
+    float a=angleAt(q,v);
+    rx+=cos(a)*s/12.0;
+    rz+=sin(a)*s/12.0*.74;
+  }
+  float y=1.0-2.0*v+.044*sin(PI*uProgress)*s*s*(v-.30);
+  return vec3(uDir*rx,y,rz);
+}
+void main(){
+  vec3 p=sheet(aUv);
+  float a=angleAt(aUv.x,aUv.y);
+  vec3 tangent=normalize(vec3(uDir*cos(a),0.0,.74*sin(a)));
+  vec3 vertical=vec3(0.0,-1.0,0.0);
+  vNormal=normalize(cross(vertical,tangent)*uDir);
+  float proj=3.35/(3.35-p.z);
+  gl_Position=vec4(p.x*proj,p.y*proj,-p.z*.25,1.0);
+  vUv=aUv;vLift=p.z;
 }
 `;
 
@@ -297,8 +318,8 @@ class BookPageFlip {
   constructor(canvas, bookEl) {
     this.canvas = canvas;
     this.bookEl = bookEl;
-    this.cols = 28;
-    this.rows = 18;
+    this.cols = 30;
+    this.rows = 20;
     this.active = false;
     this.paperCache = new Map();
     this.plateCache = new Map();
@@ -327,10 +348,7 @@ class BookPageFlip {
     }
 
     const vertCount = (this.cols + 1) * (this.rows + 1);
-    this.verts = new Float32Array(vertCount * 8);
-    this.pxGrid = new Float32Array(vertCount);
-    this.pyGrid = new Float32Array(vertCount);
-    this.pzGrid = new Float32Array(vertCount);
+
 
     const triCount = this.cols * this.rows * 2;
     this.idxFwd = new Uint16Array(triCount * 3);
@@ -354,6 +372,10 @@ class BookPageFlip {
     if (this.gl) {
       const gl = this.gl;
       this.vbo = gl.createBuffer();
+      const uv=new Float32Array(vertCount*2);
+      for(let r=0,i=0;r<=this.rows;r++)for(let c=0;c<=this.cols;c++){uv[i++]=c/this.cols;uv[i++]=r/this.rows;}
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.vbo);
+      gl.bufferData(gl.ARRAY_BUFFER,uv,gl.STATIC_DRAW);
       this.iboFwd = gl.createBuffer();
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iboFwd);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, this.idxFwd, gl.STATIC_DRAW);
@@ -380,7 +402,8 @@ class BookPageFlip {
       uFront: gl.getUniformLocation(this.leafProg, 'uFront'),
       uBack: gl.getUniformLocation(this.leafProg, 'uBack'),
       uDir: gl.getUniformLocation(this.leafProg, 'uDir'),
-      uProgress: gl.getUniformLocation(this.leafProg, 'uProgress')
+      uProgress: gl.getUniformLocation(this.leafProg, 'uProgress'),
+      uPeelY: gl.getUniformLocation(this.leafProg,'uPeelY')
     };
 
     this.shadowAttr = gl.getAttribLocation(this.shadowProg, 'aPos');
@@ -404,7 +427,7 @@ class BookPageFlip {
       return t;
     };
     this.frontTex = mkTex();
-    this.backTex = mkTex();
+    this.backTex = mkTex();this.textureState={};
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -464,7 +487,8 @@ class BookPageFlip {
     copy.width = sourceCanvas.width;
     copy.height = sourceCanvas.height;
     copy.getContext('2d').drawImage(sourceCanvas, 0, 0);
-    this.plateCache.set(id, copy);
+    this.plateCache.delete(id); this.plateCache.set(id, copy);
+    while(this.plateCache.size>6)this.plateCache.delete(this.plateCache.keys().next().value);
   }
 
   getCachedPlate(chapter, index) {
@@ -477,10 +501,13 @@ class BookPageFlip {
     if (!this.gl) return;
     const gl = this.gl;
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.bindTexture(gl.TEXTURE_2D, this.frontTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, frontCanvas);
-    gl.bindTexture(gl.TEXTURE_2D, this.backTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, backCanvas);
+    for(const [key,tex,source] of [['front',this.frontTex,frontCanvas],['back',this.backTex,backCanvas]]){
+      const prev=this.textureState[key];if(prev?.source===source)continue;
+      gl.bindTexture(gl.TEXTURE_2D,tex);
+      if(prev?.w===source.width&&prev?.h===source.height)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,source);
+      else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+      this.textureState[key]={source,w:source.width,h:source.height};
+    }
   }
 
   show() {
@@ -497,82 +524,6 @@ class BookPageFlip {
       this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
     } else if (this.ctx2d) {
       this.ctx2d.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    }
-  }
-
-  buildCurvedSheet(progress, dir, peelOriginY = 0.86) {
-    const cols = this.cols, rows = this.rows, stride = cols + 1;
-    const ds = 1 / cols;
-    const pClamped = clamp(progress, 0, 1);
-    const archEnv = Math.sin(PI * pClamped);
-
-    for (let r = 0; r <= rows; r++) {
-      const v = r / rows;
-      const yBase = 1.0 - 2.0 * v;
-      const cornerBias = (v - (1.0 - peelOriginY)) * 0.30;
-
-      let rx = 0.0;
-      let rz = 0.0;
-      const idx0 = r * stride;
-      this.pxGrid[idx0] = 0.0;
-      this.pyGrid[idx0] = yBase;
-      this.pzGrid[idx0] = 0.0;
-
-      for (let c = 1; c <= cols; c++) {
-        const s = c * ds;
-        const pLocal = clamp(pClamped + cornerBias * archEnv * (0.14 + 0.86 * s), 0.0, 1.0);
-        const thetaBase = PI * pLocal;
-        const sinP = Math.sin(PI * pLocal);
-        const cosP = Math.cos(PI * pLocal);
-        const bendCoeff = sinP * (0.96 * cosP + 0.30 * sinP);
-        const alpha = clamp(thetaBase + bendCoeff * (s - 0.34), 0.0, PI);
-
-        rx += Math.cos(alpha) * ds;
-        rz += Math.sin(alpha) * ds * 0.74;
-        const cornerLiftY = 0.044 * sinP * s * s * (v - 0.30);
-
-        const idx = r * stride + c;
-        this.pxGrid[idx] = dir * rx;
-        this.pyGrid[idx] = yBase + cornerLiftY;
-        this.pzGrid[idx] = rz;
-      }
-    }
-
-    let out = 0;
-    for (let r = 0; r <= rows; r++) {
-      const rPrev = Math.max(0, r - 1), rNext = Math.min(rows, r + 1);
-      const v = r / rows;
-      for (let c = 0; c <= cols; c++) {
-        const cPrev = Math.max(0, c - 1), cNext = Math.min(cols, c + 1);
-        const u = c / cols;
-        const idx = r * stride + c;
-
-        const iL = r * stride + cPrev, iR = r * stride + cNext;
-        const iU = rPrev * stride + c, iD = rNext * stride + c;
-
-        const tx = this.pxGrid[iR] - this.pxGrid[iL];
-        const ty = this.pyGrid[iR] - this.pyGrid[iL];
-        const tz = this.pzGrid[iR] - this.pzGrid[iL];
-
-        const bx = this.pxGrid[iD] - this.pxGrid[iU];
-        const by = this.pyGrid[iD] - this.pyGrid[iU];
-        const bz = this.pzGrid[iD] - this.pzGrid[iU];
-
-        let nx = (by * tz - bz * ty) * dir;
-        let ny = (bz * tx - bx * tz) * dir;
-        let nz = (bx * ty - by * tx) * dir;
-        const len = Math.hypot(nx, ny, nz) || 1;
-        nx /= len; ny /= len; nz /= len;
-
-        this.verts[out++] = this.pxGrid[idx];
-        this.verts[out++] = this.pyGrid[idx];
-        this.verts[out++] = this.pzGrid[idx];
-        this.verts[out++] = nx;
-        this.verts[out++] = ny;
-        this.verts[out++] = nz;
-        this.verts[out++] = u;
-        this.verts[out++] = v;
-      }
     }
   }
 
@@ -602,24 +553,17 @@ class BookPageFlip {
     gl.uniform1f(this.shadowUnif.uPeelY, peelOriginY);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-    if (this.shadowAttr !== this.leafAttr.aPos && this.shadowAttr >= 0) {
+    if (this.shadowAttr !== this.leafAttr.aUv && this.shadowAttr >= 0) {
       gl.disableVertexAttribArray(this.shadowAttr);
     }
 
-    this.buildCurvedSheet(progress, dir, peelOriginY);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.useProgram(this.leafProg);
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
-    gl.bufferData(gl.ARRAY_BUFFER, this.verts, gl.DYNAMIC_DRAW);
-
-    gl.enableVertexAttribArray(this.leafAttr.aPos);
-    gl.vertexAttribPointer(this.leafAttr.aPos, 3, gl.FLOAT, false, 32, 0);
-    gl.enableVertexAttribArray(this.leafAttr.aNormal);
-    gl.vertexAttribPointer(this.leafAttr.aNormal, 3, gl.FLOAT, false, 32, 12);
+    gl.bindBuffer(gl.ARRAY_BUFFER,this.vbo);
     gl.enableVertexAttribArray(this.leafAttr.aUv);
-    gl.vertexAttribPointer(this.leafAttr.aUv, 2, gl.FLOAT, false, 32, 24);
+    gl.vertexAttribPointer(this.leafAttr.aUv,2,gl.FLOAT,false,8,0);
+    gl.uniform1f(this.leafUnif.uPeelY,peelOriginY);
 
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.frontTex);

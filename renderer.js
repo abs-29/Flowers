@@ -1,5 +1,5 @@
-/* Herbarium of Light — Vol. V Rock-Solid Single-Pass 60/120 FPS WebGL Renderer.
-   ZERO white-out (ACES filmic tone mapping built directly into the fragment shader),
+/* Herbarium of Light — Vol. VI art-directed WebGL renderer.
+   Controlled exposure and filmic tone mapping,
    16-level High-DPI screen-aligned ASCII / Velvet 3D / Crystal Lace modes,
    real-time 3D GPU animations (Koi swim, Jellyfish pulse, Phoenix beat, Butterfly flap,
    Lavender vortex, Lotus frost-to-gold thaw), and crisp dual-layer sprite atmosphere. */
@@ -66,19 +66,19 @@ void main() {
     float orbitR = aClosed.x;
     float angOff = aClosed.y;
     float yBase = aClosed.z;
-    float s = clamp(aUv.x, 0.0, 1.0);
+    float s = clamp(aUv.x, 0.0, 1.48);
 
-    float waveAmp = (orbitR > 1.2) ? 0.14 : 0.30;
-    float swimWave = sin(s * 6.8 - uTime * 4.6 + angOff * 2.0) * (0.03 + waveAmp * s * s);
+    float waveAmp = (orbitR > 1.2) ? 0.075 : 0.17;
+    float swimWave = sin(s * 6.2 - uTime * 3.7 + angOff * 2.0) * (0.012 + waveAmp * s * s);
     p.z += swimWave;
-    nLocal.z += 0.25 * cos(s * 6.8 - uTime * 4.6 + angOff * 2.0) * s;
+    nLocal.z += 0.19 * cos(s * 6.2 - uTime * 3.7 + angOff * 2.0) * s;
 
     float entry = smoothstep(0.0, 2.2, age);
     float entryEase = entry * entry * (3.0 - 2.0 * entry);
 
     if (uEffect > 1.5 && uEffect < 2.5) {
       /* Chapter III: Top-Down Yin-Yang Pond Orbit in XY plane! */
-      float curR = mix(orbitR * 1.75, orbitR, entryEase);
+      float curR = mix(orbitR * 1.30, orbitR, entryEase);
       float ang = angOff + uTime * 0.58;
       float headAng = ang + 1.570796;
       float ch = cos(headAng), sh = sin(headAng);
@@ -86,7 +86,7 @@ void main() {
       vec3 worldP = vec3(
         curR * cos(ang) + p.x * ch - p.z * sh,
         curR * sin(ang) + p.x * sh + p.z * ch,
-        p.y
+        p.y + 0.13 * sin(angOff + uTime * .51)
       );
       vec3 worldN = vec3(
         nLocal.x * ch - nLocal.z * sh,
@@ -122,14 +122,16 @@ void main() {
     p = mix(aClosed, aPos, openEase);
     if (kind < 6.5) {
       /* Bell radial pulsation */
-      float radScale = 1.0 + 0.11 * pulse * aUv.x;
+      float radScale = 1.0 + 0.075 * sin(uTime * 2.25 - 2.6) * aUv.x;
       p.xz *= radScale;
       p.y += bobY - 0.06 * sin(uTime * 2.25) * (1.0 - aUv.x);
     } else if (kind < 7.5) {
       /* Flowing 3D tentacles & oral arms trailing behind the pulsing bell */
       float u = clamp(aUv.x, 0.0, 1.0);
-      p.x += sin(uTime * 2.25 - u * 4.8 + aPos.z * 3.0) * (0.04 + 0.18 * u);
-      p.z += cos(uTime * 1.90 - u * 4.2 + aPos.x * 3.0) * (0.03 + 0.14 * u);
+      p.x *= 1.0 + 0.075*sin(uTime*2.25-2.6)*(1.0-u);
+      p.z *= 1.0 + 0.075*sin(uTime*2.25-2.6)*(1.0-u);
+      p.x += sin(uTime * 2.25 - u * 6.8 + aPos.z * 3.0) * (0.23 * u);
+      p.z += cos(uTime * 1.90 - u * 4.2 + aPos.x * 3.0) * (0.18 * u);
       p.y += bobY * (1.0 - 0.25 * u);
     } else {
       /* Inner glowing horseshoe gonads riding softly inside the dome */
@@ -145,19 +147,19 @@ void main() {
       /* Rising Phoenix majestic slow wing beat with feather-tip lag */
       float beat = sin(uTime * 2.15 - absX * 0.72) * 0.24 * openEase;
       float cb = cos(beat), sb = sin(beat);
-      float lx = absX;
-      p.x = sgn * (lx * cb);
-      p.z += lx * sb * 0.85;
-      p.y += sin(uTime * 2.15 - 0.6) * 0.08 + lx * sb * 0.22;
+      float lx = max(0.0,absX-0.16);
+      p.x = sgn * (min(absX,0.16)+lx*cb);
+      p.z += lx*sb*0.93;
+      p.y += lx*sb*.28;
       nLocal.z = nLocal.z * cb - nLocal.x * sgn * sb;
     } else {
       /* Crystal Morpho Butterfly graceful 3D dihedral wing flap */
-      float flap = mix(1.22, 0.14 + 0.64 * (0.5 + 0.5 * sin(uTime * 2.55)), openEase);
+      float flap = mix(1.16, 0.12 + 0.76 * (0.5 + 0.5 * sin(uTime * 2.55 - absX*.14)), openEase);
       float cf = cos(flap), sf = sin(flap);
-      float lx = absX;
-      p.x = sgn * (lx * cf);
-      p.z += lx * sf;
-      p.y += sin(uTime * 2.55 - 0.75) * 0.12 * openEase;
+      float lx = max(0.0,absX-.025);
+      p.x = sgn * (min(absX,.025)+lx*cf);
+      p.z += lx*sf;
+      p.y += .065*lx*sin(uTime * 2.55 - 0.75)*openEase;
       nLocal = normalize(vec3(nLocal.x * cf + sgn * nLocal.z * sf, nLocal.y, nLocal.z * cf - sgn * nLocal.x * sf));
     }
   } else {
@@ -179,6 +181,14 @@ void main() {
     p.z += 0.036 * cos(uTime * 0.70 + p.y * 0.58) * strength * breezeAmp;
   }
 
+  if (uEffect > 7.5 && uEffect < 8.5) {
+    float lift=.11*sin(uTime*.73);
+    p.y += lift; p.x += .12*sin(uTime*.35);
+  }
+  if (uEffect > 4.5 && uEffect < 5.5) {
+    p.y += .045*sin(uTime*2.15-.6);
+  }
+  if (uEffect > 3.5 && uEffect < 4.5) p.x += .075*sin(uTime*.57);
   vec3 view = spinYX(p, uYaw, uPitch);
   vec3 normal = normalize(spinYX(nLocal, uYaw, uPitch));
   float projection = 6.9 / (6.9 - view.z);
@@ -244,14 +254,15 @@ void main() {
   vec3 n = normalize(vNormal);
   if (n.z < 0.0) n = -n;
 
-  vec3 keyDir = normalize(vec3(-0.62, 0.84, 1.0));
-  vec3 fillDir = normalize(vec3(0.76, -0.22, 0.64));
+  vec3 keyDir = normalize(vec3(-0.72, 0.94, 0.70));
+  vec3 fillDir = normalize(vec3(0.80, -0.24, 0.50));
   float diffuse = max(0.0, dot(n, keyDir));
   float bounce = max(0.0, dot(n, fillDir));
   float fresnel = pow(1.0 - abs(n.z), 2.5);
   float sheen = pow(max(0.0, dot(n, normalize(vec3(-0.28, 0.46, 1.0)))), 26.0);
   float edge = pow(abs(vUv.y - 0.5) * 2.0, 7.5);
   float tip = pow(uClamped, 9.0);
+  float opacity = 1.0;
 
   /* Fine longitudinal & branching botanical/wing veins */
   float vein = 0.0;
@@ -265,7 +276,7 @@ void main() {
 
   vec3 base = vColor;
   float ao = 1.0;
-  if (vKind < 0.5) ao = 0.34 + 0.66 * pow(uClamped, 0.56);
+  if (vKind < 0.5) ao = 0.24 + 0.76 * pow(uClamped, 0.73);
   if (vKind > 2.5 && vKind < 3.5) {
     base *= (0.78 + 0.22 * sin(vUv.y * 15.0));
     ao = 0.66 + 0.34 * uClamped;
@@ -288,15 +299,26 @@ void main() {
 
   /* 2: Koi Fish — Shimmering metallic underwater scale glints */
   if ((vKind > 4.5 && vKind < 5.5)) {
-    float scaleGlint = pow(0.5 + 0.5 * sin(vUv.x * 78.0 + sin(vUv.y * 36.0) * 1.6), 12.0);
-    extraGlow += mix(base, vec3(1.0, 0.94, 0.78), 0.55) * (scaleGlint * 0.28 + fresnel * 0.28);
+    float row = floor(vUv.x*24.0);
+    vec2 sc = vec2(fract(vUv.x*24.0),fract(vUv.y*16.0 + mod(row,2.0)*0.5));
+    float arc = abs(length(vec2((sc.x-.17)*1.12,(sc.y-.5)*1.65))-.68);
+    float rim=1.0-smoothstep(.035,.09,arc);
+    float scaleMask = smoothstep(.13,.24,uClamped)*(1.0-smoothstep(.84,1.0,uClamped));
+    float bodyLum=dot(base,vec3(.30,.59,.11));
+    base *= 1.0 - .23*rim*scaleMask*smoothstep(.06,.21,bodyLum);
+    extraGlow += mix(base,vec3(.86,.78,.54),.23)*(rim*.14*scaleMask+fresnel*.18)*smoothstep(.04,.23,bodyLum);
+    extraGlow += base * pow(.5+.5*sin(vWorld.x*18.0+vWorld.z*14.0+uTime*1.5),8.0)*.13;
   }
 
   /* 3: Moonflower — Traveling pearlescent bioluminescent vein wave */
   if (uEffect > 2.5 && uEffect < 3.5 && vKind < 0.5) {
     float wavePos = fract(uTime * 0.30 - vWorld.y * 0.14);
     float veinWave = exp(-pow((uClamped - wavePos) / 0.15, 2.0));
-    extraGlow += vec3(0.84, 0.92, 1.0) * (vein * 0.42 + veinWave * vein * 0.68 + fresnel * 0.28);
+    float rib=pow(.5+.5*cos(vUv.y*62.83185),8.0)*sin(uClamped*3.14159);
+    float fine=pow(.5+.5*cos(vUv.y*251.327+uClamped*6.0),10.0)*.18;
+    vein=rib*.56+fine;
+    base *= .83+.17*rib;
+    extraGlow += vec3(.63,.78,.88)*(vein*.17+veinWave*vein*.24+fresnel*.11);
   }
 
   /* 4: Abyssal Jellyfish — Translucent Glass Bell (discards dark center so glowing pink gonads show THROUGH!) */
@@ -304,10 +326,9 @@ void main() {
     if (vKind > 5.5 && vKind < 6.5) {
       float rib = pow(0.5 + 0.5 * cos(vUv.y * 6.28318 * 16.0), 6.0);
       float rimBand = pow(uClamped, 3.2);
-      float glassVis = fresnel * 1.15 + rib * 0.42 + rimBand * 0.55;
-      /* Translucent cutaway window in front center of bell so inner pink gonads shine clearly! */
-      if (vWorld.z > 0.05 && glassVis < 0.34 && uClamped > 0.18 && uClamped < 0.84) discard;
-      extraGlow += vec3(0.24, 0.88, 1.0) * (fresnel * 0.52 + rib * 0.34 + rimBand * 0.32);
+      opacity = clamp(.16 + fresnel*.40 + rib*.09 + rimBand*.16,.14,.72);
+      base *= .66;
+      extraGlow += vec3(.14,.66,.88)*(fresnel*.28+rib*.09+rimBand*.13);
     } else if (vKind > 7.5 && vKind < 8.5) {
       /* Inner neon pink-violet gonads */
       extraGlow += vec3(1.0, 0.38, 0.86) * (0.45 + 0.25 * sin(uTime * 2.25));
@@ -320,7 +341,7 @@ void main() {
   /* 5: Rising Phoenix — Flickering Molten Gold & Scarlet Fire Plumes */
   if (uEffect > 4.5 && uEffect < 5.5) {
     float flame = 0.78 + 0.22 * sin(uTime * 6.5 - uClamped * 9.0 + vWorld.x * 4.0);
-    extraGlow += mix(vec3(1.0, 0.36, 0.04), vec3(1.0, 0.90, 0.42), 1.0 - uClamped * 0.65) * (0.36 * flame + fresnel * 0.32);
+    extraGlow += mix(vec3(.91,.13,.025),vec3(.97,.58,.11),1.0-uClamped*.65)*(.13*flame+fresnel*.14)*smoothstep(.03,.13,dot(base,vec3(.33)));
   }
 
   /* 6: Sakura — Moonlit silver rim */
@@ -336,15 +357,17 @@ void main() {
 
   /* 8: Crystal Morpho Butterfly — Iridescent Sapphire/Aqua Crystalline Sheen */
   if (uEffect > 7.5 && uEffect < 8.5 && vKind > 8.5) {
-    vec3 opal = opalPalette(uClamped * 0.55 + fresnel * 0.72 + uTime * 0.10);
-    base = mix(base, opal, 0.48);
-    extraGlow += opal * (fresnel * 0.44 + vein * 0.46 + tip * 0.22);
+    vec3 opal = mix(vec3(.035,.19,.72),vec3(.065,.71,.69),smoothstep(.08,.76,fresnel));
+    float darkRim=smoothstep(.85,.985,uClamped);
+    float scalePattern=pow(.5+.5*cos(vUv.x*212.0+sin(vUv.y*180.0)*1.4),9.0);
+    base=mix(base,opal,.40*(1.0-darkRim))*(.86+.14*scalePattern);
+    extraGlow += opal*(fresnel*.24+vein*.10+scalePattern*.08)*(1.0-darkRim);
   }
 
   /* 9: Lotus & Koi — Video 4 Frozen Ice Crystal Bloom (0..3.4s) -> Sweeping Golden-Rose Thaw Wave (3.4..5.8s)! */
   if (uEffect > 8.5 && (vKind < 4.5)) {
     float thawSweep = smoothstep(3.3, 5.7, uTime);
-    float postCycle = smoothstep(6.5, 8.0, uTime) * (0.24 * (0.5 - 0.5 * cos((uTime - 6.5) * 0.40)));
+    float postCycle = 0.0;
     float localY = clamp((vWorld.y + 1.8) / 3.0, 0.0, 1.0);
     float warmMask = smoothstep(localY - 0.22, localY + 0.14, thawSweep * 1.26 - postCycle);
     float meltSeam = exp(-pow((localY - (thawSweep * 1.22 - 0.08)) / 0.09, 2.0)) * smoothstep(3.2, 3.7, uTime) * (1.0 - smoothstep(5.5, 6.1, uTime));
@@ -361,11 +384,13 @@ void main() {
   }
 
   /* ---- 3. PBR-INSPIRED 3D LIGHTING ---- */
-  vec3 shaded = base * (0.22 + 0.98 * diffuse + 0.32 * bounce) * ao;
-  shaded += mix(base, vec3(1.0, 0.90, 0.84), 0.62) * fresnel * (vKind < 0.5 ? 0.32 : 0.22);
-  shaded += vec3(1.0, 0.94, 0.88) * sheen * (vKind > 3.5 && vKind < 4.5 ? 0.58 : 0.16);
-  shaded += mix(base, vec3(1.0, 0.88, 0.84), 0.52) * vein * 0.32;
-  shaded += extraGlow;
+  float cavity = 0.74 + 0.26*smoothstep(.15,.77,uClamped);
+  float grain = .91+.09*sin(vUv.x*237.0+sin(vUv.y*140.0)*2.0);
+  vec3 shaded = base * (.18+.78*diffuse+.17*bounce)*ao*cavity*grain;
+  shaded += mix(base,base*vec3(1.1,1.02,.92),.62)*fresnel*(vKind<.5?.28:.19);
+  shaded += mix(base,vec3(.92,.83,.69),.22)*sheen*(vKind>3.5&&vKind<4.5?.31:.13);
+  shaded += mix(base,vec3(.70,.73,.69),.19)*vein*(vKind<.5?.075:.13);
+  shaded += extraGlow*.43;
 
   /* ---- 4. SEE-THROUGH NEON LACE -> RADIAL VELVET BLOOM REVEAL ---- */
   vec3 lightColor = mix(base, vec3(1.0, 0.86, 0.78), 0.52);
@@ -373,12 +398,12 @@ void main() {
   vec3 lace = lightColor * (contour * 1.35 + vein * 0.55);
 
   vec3 color = shaded;
-  if (uMode > 1.5) {
+  if (uMode > 1.5 && uMode < 2.5) {
     /* CRYSTAL LACE MODE: See-through glowing wireframe sculpture! */
     float laceVis = contour * 1.1 + vein * 0.72;
     if (laceVis < 0.22) discard;
-    color = lace * 1.15 + shaded * 0.18;
-  } else if (vKind < 0.5) {
+    color = lace * .67 + shaded * .24; opacity = 1.0;
+  } else if (vKind < 0.5 && uMode > 2.5) {
     /* Petals: Act 1 = See-through luminous neon lace (0..0.95s), Act 2 = Radial velvet fill wave (0.85..2.2s) */
     float laceGrow = smoothstep(0.0, 0.75, vAge);
     if (uClamped > laceGrow + 0.01) discard;
@@ -393,30 +418,36 @@ void main() {
 
     color = mix(lace + lightColor * laceHead * 0.85, shaded, filled) + lightColor * paintWave * 0.42;
   } else {
-    color = shaded + lightColor * growSpark * 0.78;
+    float intro = (uMode>2.5) ? (1.0-smoothstep(.18,1.40,vAge)) : 0.0;
+    color = mix(shaded,shaded*.47 + lace*.47,intro) + lightColor*growSpark*.18;
+    if (uMode>2.5 && vAge > 2.4 && vAge < 3.4 && (uEffect>1.5 && uEffect<2.5 || uEffect>4.5 && uEffect<5.5)) {
+      float trace = exp(-pow((uClamped-fract(vAge*.91))/.10,2.0));
+      color += base*trace*vein*.12;
+    }
   }
 
   /* ---- 5. BUILT-IN ACES FILMIC TONE MAPPING (GUARANTEES ZERO WHITE-OUT!) ---- */
-  color = max(color, vec3(0.0));
+  float exposure = (uEffect>2.5 && uEffect<3.5) ? .78 : (uEffect>4.5&&uEffect<5.5) ? .80 : .96;
+  color = max(color*exposure, vec3(0.0));
   color = (color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14);
-  color = pow(clamp(color, 0.0, 1.0), vec3(0.86));
+  color = pow(clamp(color, 0.0, 1.0), vec3(1.02));
 
   /* ---- 6. CRISP 16-LEVEL HIGH-DPI SCREEN-ALIGNED ASCII MODE (uMode == 1.0) ---- */
   if (uMode > 0.5 && uMode < 1.5) {
-    float cellSize = 6.0 * uPixel;
+    float cellSize = 5.0 * uPixel;
     vec2 cell = gl_FragCoord.xy / cellSize;
     float lum = dot(color, vec3(0.299, 0.587, 0.114));
-    float idx = floor(clamp(lum * 16.0, 0.0, 15.99));
+    float idx = floor(clamp(pow(lum,1.12) * 16.0, 0.0, 15.99));
     vec2 tile = vec2(idx, mod(floor(cell.x) + floor(cell.y), 2.0));
     float mark = texture2D(uGlyphTex, (tile + fract(cell)) / vec2(16.0, 2.0)).r;
     float glyphMask = smoothstep(0.16, 0.62, mark);
     /* Crisp high-contrast dark gap between characters + bright true-hue character strokes! */
-    float glyphBoost = mix(0.14, 1.38, glyphMask);
-    float strength = (vKind < 2.5 || vKind > 4.5) ? 0.94 : 0.66;
+    float glyphBoost = mix(0.27, 1.19, glyphMask);
+    float strength = (vKind < 2.5 || vKind > 4.5) ? 0.88 : 0.72;
     color = min(vec3(1.0), color * mix(1.0, glyphBoost, strength));
   }
 
-  gl_FragColor = vec4(color, 1.0);
+  gl_FragColor = vec4(color, opacity);
 }
 `;
 
@@ -454,7 +485,7 @@ class BotanicalRenderer {
     this.time = 0;
     this.paused = false;
     this.turning = false;
-    this.mode = 1; /* 1: ASCII, 0: Velvet 3D, 2: Crystal Lace */
+    this.mode = 3; /* 0 Velvet, 1 ASCII, 2 Lace, 3 Artist’s Cut */
     this.cache = new Map();
     this.vboPool = new Map();
     this.jobs = new Map();
@@ -474,12 +505,13 @@ class BotanicalRenderer {
     this.ch = null;
     this.count = 0;
     this.dprScale = 1.0;
+    this.frameTimes=[]; this.cameraDirty=true; this.lastFrameMs=0; this.onMatureFrame=null;
     this.slowFrames = 0;
 
     this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     try {
-      this.worker = new Worker('./geometry-worker.js?v=9');
+      this.worker = new Worker('./geometry-worker.js?v=10');
       this.worker.onmessage = ({ data }) => {
         const job = this.jobs.get(data.id);
         if (!job) return;
@@ -538,12 +570,13 @@ class BotanicalRenderer {
 
   bindInteraction(area) {
     area.addEventListener('pointerdown', e => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || this.turning) return;
       const r = area.getBoundingClientRect();
       if (r.right - e.clientX < 46) return;
       this.dragging = true;
       this.dragOrigin = { x: e.clientX, y: e.clientY, ox: this.targetOrbit[0], oy: this.targetOrbit[1] };
-      area.classList.add('orbiting');
+      area.classList.add('orbiting'); this.cameraDirty=true;
+      try {area.setPointerCapture(e.pointerId);} catch {}
     });
     window.addEventListener('pointerup', () => {
       if (!this.dragging) return;
@@ -551,11 +584,13 @@ class BotanicalRenderer {
       this.dragOrigin = null;
       area.classList.remove('orbiting');
     });
+    area.addEventListener('pointercancel',()=>{this.dragging=false;this.dragOrigin=null;area.classList.remove('orbiting');});
     area.addEventListener('pointermove', e => {
+      if(this.turning) return;
       const r = area.getBoundingClientRect();
       const nx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
       const ny = clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1);
-      this.pointer = [nx, ny];
+      this.pointer = [nx, ny]; this.cameraDirty=true;
 
       if (this.dragging && this.dragOrigin) {
         const dx = (e.clientX - this.dragOrigin.x) / Math.max(120, r.width);
@@ -575,15 +610,14 @@ class BotanicalRenderer {
         });
       }
     });
-    area.addEventListener('pointerleave', () => { this.pointer = [0, 0]; });
+    area.addEventListener('pointerleave', () => { this.pointer = [0, 0]; this.cameraDirty=true; });
     area.addEventListener('dblclick', () => {
-      this.targetOrbit = [0, 0];
-      this.targetZoom = 1.0;
+      this.resetCamera();
     });
     area.addEventListener('wheel', e => {
-      if (Math.abs(e.deltaY) < 2) return;
+      if (Math.abs(e.deltaY) < 2 || this.turning || (!e.ctrlKey && !e.shiftKey)) return;
       e.preventDefault();
-      this.targetZoom = clamp(this.targetZoom - e.deltaY * 0.0008, 0.80, 1.38);
+      this.targetZoom = clamp(this.targetZoom - e.deltaY * 0.0008, 0.80, 1.38); this.cameraDirty=true;
     }, { passive: false });
   }
 
@@ -659,8 +693,8 @@ class BotanicalRenderer {
   }
 
   prepare(ch) {
-    if (this.cache.has(ch.id)) return this.cache.get(ch.id);
-    const compute = () => new Promise(resolve => setTimeout(() => resolve(BotanicalGeometry.build(ch)), 0));
+    if (this.cache.has(ch.id)) { const hit=this.cache.get(ch.id);this.cache.delete(ch.id);this.cache.set(ch.id,hit);return hit; }
+    const compute = () => new Promise((resolve,reject) => setTimeout(() => {try{resolve(BotanicalGeometry.build(ch))}catch(e){reject(e)}}, 0));
     const work = this.worker
       ? new Promise((resolve, reject) => {
           const id = ++this.jobId;
@@ -676,7 +710,8 @@ class BotanicalRenderer {
           const vbo = this.gl.createBuffer();
           this.gl.bindBuffer(this.gl.ARRAY_BUFFER, vbo);
           this.gl.bufferData(this.gl.ARRAY_BUFFER, verts, this.gl.STATIC_DRAW);
-          this.vboPool.set(ch.id, { vbo, count: verts.length / 16 });
+          this.vboPool.set(ch.id, { vbo, count: verts.length / 16, bellCount:this.bellVertices(ch,verts) });
+          this.trimPools(ch.id);
         };
         if (window.requestIdleCallback) requestIdleCallback(upload, { timeout: 500 });
         else setTimeout(upload, 25);
@@ -685,6 +720,23 @@ class BotanicalRenderer {
     return work;
   }
 
+  bellVertices(ch, data) {
+    if(ch.type!=='jellyfish')return 0;
+    let i=0;for(;i<data.length && data[i+15]===6;i+=16){} return i/16;
+  }
+  trimPools(protect) {
+    while(this.vboPool.size>5) {
+      const key=[...this.vboPool.keys()].find(id=>id!==protect && id!==this.ch?.id);
+      if(!key)break;this.gl.deleteBuffer(this.vboPool.get(key).vbo);this.vboPool.delete(key);
+    }
+    while(this.cache.size>8) {
+      const key=[...this.cache.keys()].find(id=>id!==protect && id!==this.ch?.id);
+      if(!key)break; this.cache.delete(key);
+    }
+  }
+  resetCamera() {
+    this.pointer=[0,0];this.targetOrbit=[0,0];this.targetZoom=1;this.cameraDirty=true;
+  }
   keep(chapters) {
     for (const ch of chapters.filter(Boolean)) this.prepare(ch).catch(console.warn);
   }
@@ -762,7 +814,7 @@ class BotanicalRenderer {
     const key = `${w}_${h}_${largeCenter ? 1 : 0}`;
     if (this.moonCanvas && this.moonKey === key) return;
     this.moonKey = key;
-    const size = Math.round(Math.min(w, h) * (largeCenter ? 0.62 : 0.44));
+    const size = Math.round(Math.min(w, h) * (largeCenter ? 0.64 : 0.44));
     const c = document.createElement('canvas');
     c.width = c.height = size;
     const ctx = c.getContext('2d');
@@ -800,7 +852,7 @@ class BotanicalRenderer {
 
   load(ch, vertices, initialTime = null) {
     this.ch = ch;
-    this.time = initialTime !== null ? initialTime : (this.reduced ? 6.5 : 0);
+    this.time = initialTime !== null ? initialTime : (this.reduced ? 6.5 : .18);
     this.last = performance.now();
     this.view = [0, 0];
     this.dragOrbit = [0, 0];
@@ -808,7 +860,7 @@ class BotanicalRenderer {
     this.zoom = 1.0;
     this.targetZoom = 1.0;
     this.trail = [];
-    this.moonCanvas = null;
+    this.moonCanvas = null;this.staticBackdrop=null;this.matureNotified=false;this.cameraDirty=true;
 
     this.buildSprites(ch.accent);
 
@@ -832,11 +884,12 @@ class BotanicalRenderer {
         const vbo = this.gl.createBuffer();
         this.gl.bindBuffer(this.gl.ARRAY_BUFFER, vbo);
         this.gl.bufferData(this.gl.ARRAY_BUFFER, vertices, this.gl.STATIC_DRAW);
-        entry = { vbo, count: vertices.length / 16 };
+        entry = { vbo, count: vertices.length / 16, bellCount:this.bellVertices(ch,vertices) };
         this.vboPool.set(ch.id, entry);
       }
       this.activeVBO = entry.vbo;
-      this.count = entry.count;
+      this.count = entry.count; this.bellCount=entry.bellCount||0;
+      this.vboPool.delete(ch.id);this.vboPool.set(ch.id,entry);this.trimPools(ch.id);
       this.draw(true);
     } else if (this.soft) {
       this.data = vertices;
@@ -849,7 +902,7 @@ class BotanicalRenderer {
   }
 
   replay() {
-    this.time = this.reduced ? 6.5 : 0;
+    this.time = this.reduced ? 6.5 : .12;
     this.last = performance.now();
     this.draw(true);
   }
@@ -876,24 +929,25 @@ class BotanicalRenderer {
   }
 
   tick(now) {
-    const rawDt = (now - this.last) / 1000;
-    const dt = clamp(rawDt, 0, 0.05);
-    this.last = now;
-
-    if (!this.turning && !this.paused && !this.reduced && !document.hidden) {
-      this.time += dt;
-      if (this.gl && rawDt > 0.028) {
-        this.slowFrames++;
-        if (this.slowFrames > 30 && this.dprScale > 0.72) {
-          this.dprScale = 0.72;
-          this.slowFrames = 0;
-          this.resize();
+    const rawDt=(now-this.last)/1000;
+    const dt=clamp(rawDt,0,.05);this.last=now;
+    const living=!this.paused&&!this.reduced;
+    if(!this.turning&&!document.hidden&&this.data){
+      if(living){
+        this.time+=dt;
+        if(rawDt>0&&rawDt<.25){
+          this.frameTimes.push(rawDt*1000);
+          if(this.frameTimes.length>180)this.frameTimes.shift();
+          if(this.frameTimes.length>=90 && this.frameTimes.length%45===0){
+            const times=[...this.frameTimes].sort((a,b)=>a-b), p95=times[Math.floor(times.length*.95)];
+            this.lastFrameMs=p95;
+            if(p95>28 && this.dprScale>.70){this.dprScale=Math.max(.7,this.dprScale*.88);this.resize();this.frameTimes=[];}
+          }
         }
-      } else {
-        this.slowFrames = Math.max(0, this.slowFrames - 1);
       }
-      this.draw(false);
-      if (this.onTimeUpdate) this.onTimeUpdate(this.time);
+      const cameraMoving=this.cameraDirty||Math.abs(this.dragOrbit[0]-this.targetOrbit[0])>.002||Math.abs(this.dragOrbit[1]-this.targetOrbit[1])>.002||Math.abs(this.zoom-this.targetZoom)>.002||Math.abs(this.view[0]-this.pointer[0])>.005||Math.abs(this.view[1]-this.pointer[1])>.005;
+      if(living||cameraMoving){this.cameraDirty=false;this.draw(false);if(this.onTimeUpdate)this.onTimeUpdate(this.time);}
+      if(this.time>=6.2&&!this.matureNotified){this.matureNotified=true;this.onMatureFrame?.();}
     }
     requestAnimationFrame(this.tick);
   }
@@ -909,8 +963,10 @@ class BotanicalRenderer {
     this.dragOrbit[1] = lerp(this.dragOrbit[1], this.targetOrbit[1], 0.11);
     this.zoom = lerp(this.zoom, this.targetZoom, 0.11);
 
-    const idleYaw = this.reduced ? 0 : (this.ch.type === 'koi' ? 0.05 : 0.12) * Math.sin(this.time * 0.42);
-    const idlePitch = this.reduced ? 0 : (this.ch.type === 'koi' ? 0.04 : 0.028) * Math.sin(this.time * 0.34);
+    const baseYaw=this.ch.type==='phoenix'?-.24:this.ch.type==='sakura'?-.08:this.ch.type==='butterfly'?.11:0;
+    const idleYaw = baseYaw+(this.reduced ? 0 : (this.ch.type === 'koi' ? 0.05 : 0.12) * Math.sin(this.time * 0.42));
+    const basePitch=this.ch.type==='lotus_koi'?.50:this.ch.type==='phoenix'?-.06:0;
+    const idlePitch = basePitch+(this.reduced ? 0 : (this.ch.type === 'koi' ? 0.04 : 0.028) * Math.sin(this.time * 0.34));
     const yaw = idleYaw + this.view[0] * 0.18 + this.dragOrbit[0];
     const pitch = idlePitch - this.view[1] * 0.11 + this.dragOrbit[1];
     const cc = this.ch.coreColor || [1.0, 0.85, 0.75];
@@ -941,7 +997,8 @@ class BotanicalRenderer {
     gl.uniform1i(this.uniform.uGlyphTex, 0);
     gl.uniform1f(this.uniform.uTime, this.time);
     gl.uniform1f(this.uniform.uAspect, aspect);
-    gl.uniform1f(this.uniform.uFit, Math.min(0.352, aspect * 0.465));
+    const fit=this.ch.type==='butterfly'?.46:this.ch.type==='jellyfish'?.44:this.ch.type==='koi'?.42:this.ch.type==='phoenix'?.395:this.ch.type==='lotus_koi'?.40:.39;
+    gl.uniform1f(this.uniform.uFit, Math.min(fit, aspect*(this.ch.type==='phoenix'?.43:.49)));
     gl.uniform1f(this.uniform.uYaw, yaw);
     gl.uniform1f(this.uniform.uPitch, pitch);
     gl.uniform1f(this.uniform.uZoom, this.zoom);
@@ -950,7 +1007,12 @@ class BotanicalRenderer {
     gl.uniform1f(this.uniform.uEffect, this.ch.effectId || 0);
     gl.uniform3f(this.uniform.uCoreColor, cc[0], cc[1], cc[2]);
 
-    gl.drawArrays(gl.TRIANGLES, 0, this.count);
+    if(this.bellCount && this.ch.type==='jellyfish'){
+      // Opaque interior/tentacles first; then a real alpha-blended bell, no cutaway holes.
+      gl.drawArrays(gl.TRIANGLES,this.bellCount,this.count-this.bellCount);
+      gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,this.bellCount);gl.depthMask(true);gl.disable(gl.BLEND);
+    }else gl.drawArrays(gl.TRIANGLES,0,this.count);
   }
 
   draw(force = false) {
@@ -1002,6 +1064,58 @@ class BotanicalRenderer {
   }
 
   /* ---- BACKDROP LAYER (Behind 3D Sculpted WebGL Mesh) ---- */
+  drawEnvironment(c,w,h,t,kind) {
+    if (!this.staticBackdrop || this.staticBackdrop.width!==w || this.staticBackdrop.height!==h){
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      const b=cv.getContext('2d'), seed=rng(this.ch.seed+259);
+      const aquatic=kind==='koi_pond'||kind==='lotus_frost'||kind==='spider_water';
+      const deep=kind==='abyss_plankton';
+      const colors = aquatic ? ['#0b272a','#041217','#03080a'] : deep ? ['#11304b','#071523','#03060d'] : kind==='phoenix_embers'?['#342012','#150906','#050506']:kind==='rose_threads'?['#26101c','#0c0710','#040509']:kind==='lavender_vortex'?['#24203c','#0d1020','#05060e']:['#17243a','#0b101d','#05070b'];
+      const g=b.createRadialGradient(w*(kind==='moonflower_halo'?.70:.52),h*.35,0,w*.52,h*.47,h*.77);
+      g.addColorStop(0,colors[0]);g.addColorStop(.48,colors[1]);g.addColorStop(1,colors[2]);b.fillStyle=g;b.fillRect(0,0,w,h);
+      // Layered soft bokeh, stage silhouettes, water caustics.
+      for(let i=0;i<(deep?35:18);i++){
+        const x=seed()*w,y=seed()*h,r=(.017+seed()*.08)*Math.min(w,h);
+        const a=b.createRadialGradient(x,y,0,x,y,r);
+        a.addColorStop(0,deep?'rgba(72,151,189,.10)':aquatic?'rgba(77,149,136,.075)':'rgba(191,151,180,.047)');
+        a.addColorStop(1,'rgba(0,0,0,0)');b.fillStyle=a;b.fillRect(x-r,y-r,r*2,r*2);
+      }
+      if(aquatic||deep){
+        b.strokeStyle=deep?'rgba(65,156,207,.065)':'rgba(93,182,160,.11)';
+        b.lineWidth=Math.max(.65,w/620);
+        for(let k=0;k<23;k++){
+          const y=h*(k/22),ph=seed()*TAU;
+          b.beginPath();
+          for(let i=0;i<28;i++){
+            const x=i*w/27,yy=y+Math.sin(i*.53+ph)*h*.014+Math.sin(i*.24+k*.64)*h*.024;
+            i?b.lineTo(x,yy):b.moveTo(x,yy);
+          }
+          b.stroke();
+        }
+      }
+      if(kind==='sakura_moon'||kind==='moonflower_halo'||kind==='butterfly_dust'){
+        b.strokeStyle='rgba(4,9,12,.52)';b.lineCap='round';
+        for(let i=0;i<6;i++){const x=(i%2?w:0),y=h*(.42+seed()*.46);b.lineWidth=w*(.008+seed()*.014);b.beginPath();b.moveTo(x,y);b.bezierCurveTo(x+(w*.13)*(i%2?-1:1),y-h*.20,x+(w*.19)*(i%2?-1:1),y-h*.13,x+(w*.30)*(i%2?-1:1),y-h*.38);b.stroke();}
+      }
+      this.staticBackdrop=cv;
+    }
+    c.drawImage(this.staticBackdrop,0,0);
+    if(kind==='abyss_plankton'||kind==='koi_pond'||kind==='lotus_frost'){
+      c.save();c.globalCompositeOperation='screen';c.strokeStyle='rgba(89,177,166,.105)';c.lineWidth=Math.max(.6,w/650);
+      for(let k=0;k<7;k++){
+        c.beginPath();
+        const y=h*(.12+k*.12);
+        for(let j=0;j<=24;j++){const x=j*w/24,yy=y+Math.sin(j*.6+k+t*.7)*h*.023+Math.cos(j*.31-k*.63-t*.25)*h*.017;j?c.lineTo(x,yy):c.moveTo(x,yy);}
+        c.stroke();
+      }
+      c.restore();
+    }
+    if(kind==='phoenix_embers'){
+      const a=c.createRadialGradient(w*.5,h*.81,0,w*.5,h*.81,h*.55);
+      a.addColorStop(0,'rgba(239,95,14,.14)');a.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=a;c.fillRect(0,0,w,h);
+    }
+  }
+
   drawBackdrop() {
     const c = this.backCtx;
     if (!c || !this.ch) return;
@@ -1010,10 +1124,12 @@ class BotanicalRenderer {
     const kind = this.ch.atmosphere;
     const scaleW = Math.min(1.2, w / 500);
 
+    // Low-frequency background layers; caching keeps per-frame work on movement only.
+    this.drawEnvironment(c,w,h,t,kind);
     /* Subtle starlight */
     if (this.sprites) {
       c.globalCompositeOperation = 'screen';
-      for (let i = 0; i < 28; i++) {
+      for (let i = 0; i < (kind==="abyss_plankton"?44:kind==="rose_threads"?12:18); i++) {
         const p = this.particles[i];
         const tw = 0.18 + 0.82 * Math.sin(t * 0.95 + p.phase) ** 2;
         c.globalAlpha = (0.06 + 0.22 * p.bright) * tw;
@@ -1029,9 +1145,9 @@ class BotanicalRenderer {
       this.ensureMoon(w, h, true);
       const rise = Math.min(1, t / 1.5);
       const ease = rise * rise * (3 - 2 * rise);
-      const mx = w * 0.50 - this.moonCanvas.width * 0.5 + this.view[0] * -10;
-      const my = h * 0.42 - this.moonCanvas.height * 0.5 + this.view[1] * -8;
-      c.globalAlpha = 0.88 * ease;
+      const mx = w * 0.76 - this.moonCanvas.width * 0.5 + this.view[0] * -10;
+      const my = h * 0.24 - this.moonCanvas.height * 0.5 + this.view[1] * -8;
+      c.globalAlpha = 0.84 * Math.max(.30,ease);
       c.drawImage(this.moonCanvas, mx, my);
       c.globalAlpha = 1;
     }
@@ -1109,7 +1225,7 @@ class BotanicalRenderer {
       c.restore();
     }
 
-    /* Crystal Butterfly: Distant Nocturnal Mountain Ridge Silhouette */
+    /* Crystal Butterfly: distant soft nocturnal ridge */
     if (kind === 'butterfly_dust') {
       c.save();
       c.beginPath();
@@ -1121,9 +1237,9 @@ class BotanicalRenderer {
       }
       c.lineTo(w, h);
       c.closePath();
-      c.fillStyle = 'rgba(18, 34, 62, 0.42)';
+      c.fillStyle = 'rgba(12, 34, 39, 0.24)';
       c.fill();
-      c.strokeStyle = 'rgba(104, 186, 245, 0.24)';
+      c.strokeStyle = 'rgba(52, 112, 125, 0.07)';
       c.lineWidth = 1.2;
       c.stroke();
       c.restore();
@@ -1166,7 +1282,7 @@ class BotanicalRenderer {
     if (kind === 'rose_threads') this.drawSilkStrands(c, w, h, t, true);
 
     /* Rising Embers (Phoenix / Rose) or Ambient Plankton / Dust / Lavender Mist */
-    const count = kind === 'phoenix_embers' ? 68 : 42;
+    const count = kind==='phoenix_embers'?58:kind==='abyss_plankton'?46:kind==='lavender_vortex'?28:kind==='rose_threads'?17:kind==='sakura_moon'?12:kind==='koi_pond'?20:24;
     const speedMult = kind === 'phoenix_embers' ? 1.55 : kind === 'lavender_vortex' ? 0.95 : 0.48;
     for (let i = 0; i < count; i++) {
       const p = this.particles[i];
@@ -1176,7 +1292,7 @@ class BotanicalRenderer {
       const y = travel * h;
       const tw = 0.22 + 0.78 * Math.sin(t * 1.3 + p.phase) ** 2;
       const sz = (5 + p.r * 9) * scaleW;
-      c.globalAlpha = (0.12 + 0.44 * p.bright) * tw * Math.min(1, 0.25 + t * 0.65);
+      c.globalAlpha = (0.045 + 0.24 * p.bright) * tw * Math.min(1, 0.25 + t * 0.65);
       c.drawImage(p.bright > 0.84 ? this.sprites.star : this.sprites.orb, x - sz / 2, y - sz / 2, sz, sz);
     }
 
@@ -1206,7 +1322,12 @@ class BotanicalRenderer {
     /* Lotus Rotating 6-Arm Crystal Snowflakes */
     if (kind === 'lotus_frost') {
       const warm = smoothstepJS(3.3, 5.7, t);
-      const frostAmt = 1.0 - warm * 0.72;
+      if(t>3.2&&t<6.25){
+        c.save();c.strokeStyle='rgba(191,240,235,.62)';c.lineWidth=.85*scaleW;
+        for(let i=0;i<10;i++){const p=this.particles[i];const u=((t*.9+p.phase)%1);const x=w*(.19+p.x*.62),y=h*(.23+u*.55);c.globalAlpha=warm*(1-u)*.5;c.beginPath();c.moveTo(x,y-5*scaleW);c.lineTo(x,y);c.stroke();}
+        c.restore();
+      }
+      const frostAmt = 1.0 - warm;
       for (let i = 0; i < 16; i++) {
         const p = this.particles[i + 20];
         const v = ((p.y + t * (0.022 + p.speed * 0.35)) % 1 + 1) % 1;
@@ -1216,7 +1337,7 @@ class BotanicalRenderer {
         c.save();
         c.translate(x, y);
         c.rotate(t * (0.5 + p.bright * 0.6) + p.phase);
-        c.globalAlpha = (0.18 + 0.48 * frostAmt) * bloom;
+        c.globalAlpha = .58 * frostAmt * bloom;
         c.drawImage(this.sprites.flake, -sz / 2, -sz / 2, sz, sz);
         c.restore();
       }
@@ -1281,8 +1402,8 @@ class BotanicalRenderer {
     const rr = rightEl ? rightEl.getBoundingClientRect() : stageEl.getBoundingClientRect();
     const sr = stageEl.getBoundingClientRect();
 
-    const w = Math.max(300, Math.min(768, Math.round(rr.width * 1.4)));
-    const h = Math.max(340, Math.min(1024, Math.round(rr.height * 1.4)));
+    const w = Math.max(220, Math.min(640, Math.round(rr.width * 1.15)));
+    const h = Math.max(300, Math.min(840, Math.round(rr.height * 1.15)));
     targetCanvas.width = w;
     targetCanvas.height = h;
     const sx = w / Math.max(1, rr.width);

@@ -1,4 +1,4 @@
-/* Herbarium of Light — Vol. V High-Density 3D Botanical & Living Atlas.
+/* Herbarium of Light — Vol. VI High-Density 3D Botanical & Living Atlas.
    Ten sculpted 3D WebGL chapters blending lush botanical architecture with
    aquatic, deep-sea, nocturnal, and mythic living forms. */
 const CHAPTERS = [
@@ -16,7 +16,7 @@ const CHAPTERS = [
     night: '#1d0813',
     aura: 'rgba(224, 52, 108, 0.22)',
     coreColor: [1.0, 0.38, 0.54],
-    palette: [[0.22, 0.008, 0.03], [0.90, 0.068, 0.21], [1.0, 0.58, 0.68]],
+    palette: [[.105,.006,.018],[.60,.035,.10],[.91,.31,.38]],
     type: 'rose',
     effectId: 0,
     atmosphere: 'rose_threads',
@@ -71,8 +71,8 @@ const CHAPTERS = [
     motion: 'Yin-Yang orbit · Sinuous wave swim',
     formula: 'δ(s,t) = A·s²·sin(k·s − ωt)',
     accent: '#ffba52',
-    night: '#130c05',
-    aura: 'rgba(235, 148, 44, 0.20)',
+    night: '#061b20',
+    aura: 'rgba(32, 121, 125, 0.21)',
     coreColor: [1.0, 0.74, 0.30],
     palette: [[0.32, 0.10, 0.01], [0.96, 0.52, 0.09], [1.0, 0.90, 0.56]],
     type: 'koi',
@@ -88,7 +88,7 @@ const CHAPTERS = [
     category: 'NOCTURNAL',
     latin: 'Ipomoea alba',
     line: 'A bloom that wakes only for the moon.',
-    description: 'Nested inside a glowing cratered full moon, a pearlescent nocturnal blossom unfolds five veined alabaster petals framed by climbing midnight vines and serrated heart-shaped leaves.',
+    description: 'A pearlescent trumpet wakes beneath an off-center cratered moon. Its five fused, translucent lobes open from a recessed throat, framed by climbing midnight vines.',
     geometry: 'Fivefold fluted chalice & vines',
     motion: 'Moonrise · Bioluminescent vein pulse',
     formula: 'z(u,v) = c·u² + 0.24·sin(πu)',
@@ -102,7 +102,7 @@ const CHAPTERS = [
     atmosphere: 'moonflower_halo',
     wrapStyle: 'none',
     heads: [
-      [0.02, 0.54, 0.28, 1.24, -0.14, 0.04],
+      [-.20, .51, .28, 1.16, -.08, -.12],
       [-0.86, -0.22, 0.08, 0.60, 0.22, -0.32],
       [0.88, -0.12, 0.06, 0.56, -0.22, 0.30]
     ],
@@ -136,8 +136,8 @@ const CHAPTERS = [
     category: 'MYTHIC',
     latin: 'Ignis renatus',
     line: 'From quiet ash, wings of gold.',
-    description: 'Twenty-eight individually sculpted 3D curved feather blades sweep outward from a blazing ember column, beating smoothly in luminous gold, molten amber, and scarlet firelight.',
-    geometry: 'Layered 3D feather-blade lattice',
+    description: 'Ash gathers into a sculpted firebird with a distinct head, chest and articulated feathered wings. Layered plumage ignites in ember-red, molten copper and warm gold.',
+    geometry: 'Articulated wings · Layered plumage',
     motion: 'Ember ascent · Living wing beat',
     formula: 'y(x) = a·x^0.72 + b·sin(πx)',
     accent: '#ff9d3b',
@@ -158,8 +158,8 @@ const CHAPTERS = [
     category: 'BOTANICAL',
     latin: 'Prunus serrulata',
     line: 'Beauty is not made to stay.',
-    description: 'Fourteen notched five-petalled cherry blossoms unfold along dark arching twigs bound in moonlit pleated paper and violet satin while a petal storm drifts beneath a rising full moon.',
-    geometry: 'Notched fivefold corolla · Pleated wrap',
+    description: 'Fourteen varied, notched cherry blossoms open on a dark, arching woody branch. Buds and falling petals drift in layered moonlight, with a quiet asymmetric silhouette.',
+    geometry: 'Notched corolla · Branch network',
     motion: 'Moonrise · Branchwise bloom · Petal storm',
     formula: 'r − 0.15·exp(−30k²)·u⁸·⁵',
     accent: '#ffc4da',
@@ -170,7 +170,7 @@ const CHAPTERS = [
     type: 'sakura',
     effectId: 6,
     atmosphere: 'sakura_moon',
-    wrapStyle: 'moonlit',
+    wrapStyle: 'none',
     heads: [
       [0.14, 0.62, 0.28, 0.66, 0.10, -0.05],
       [0.24, 1.48, 0.20, 0.74, -0.10, 0.22],
@@ -195,7 +195,7 @@ const CHAPTERS = [
     category: 'BOTANICAL',
     latin: 'Lavandula angustifolia',
     line: 'Let the world be still for a moment.',
-    description: 'Thirty-one slender stalks rise inside pleated twilight paper as a swirling 3D galaxy of over 1,800 luminous lilac florets spirals inward to assemble swaying fragrant spikes.',
+    description: 'Thirty-one curved stalks bound in a small linen tie rise as a violet vortex of tiny sculpted florets gathers into fragrant, gently swaying whorls.',
     geometry: 'Helical floret whorls · Vortex cloud',
     motion: 'Galaxy cloud · Spiral vortex lock-in',
     formula: 'P(t) = R_y((1−b)²·ω) · mix(P₀, P₁, b)',
@@ -203,11 +203,11 @@ const CHAPTERS = [
     night: '#110d29',
     aura: 'rgba(132, 102, 245, 0.24)',
     coreColor: [0.78, 0.70, 1.0],
-    palette: [[0.09, 0.04, 0.28], [0.48, 0.28, 0.98], [0.88, 0.83, 1.0]],
+    palette: [[.065,.035,.16],[.36,.17,.66],[.69,.50,.86]],
     type: 'lavender',
     effectId: 7,
     atmosphere: 'lavender_vortex',
-    wrapStyle: 'lavender',
+    wrapStyle: 'linen',
     heads: [],
     seed: 296
   },
@@ -217,7 +217,7 @@ const CHAPTERS = [
     category: 'CREATURE',
     latin: 'Morpho crystallina',
     line: 'Fragile wings forged from starlight.',
-    description: 'Sculpted 3D sapphire and ice-cyan wings traced with luminous pearlescent veins unfold and beat smoothly through the night air, scattering crystalline stardust over distant ridges.',
+    description: 'Four connected, scalloped wings unfold from a segmented thorax, shifting sapphire to teal with the viewing angle as the Morpho breathes and drifts through the nocturnal air.',
     geometry: 'Sculpted veined 3D wing shells',
     motion: 'Dihedral wing beat · Iridescent sheen',
     formula: 'r = e^(sin θ) − 2cos(4θ) + sin⁵(θ/12)',
@@ -239,7 +239,7 @@ const CHAPTERS = [
     category: 'SANCTUARY',
     latin: 'Nelumbo & Cyprinus',
     line: 'Stillness at the center of motion.',
-    description: 'A sacred three-tier lotus and veined lily pads bloom frozen in silver-cyan frost crystals before a golden thaw wave melts them into rose-gold as five sculpted 3D golden koi circle below.',
+    description: 'A sculpted lotus and circular split lily pads rise above a dark living pond. A thaw wave dissolves frost into droplets and rose-gold light while five koi swim below the waterline.',
     geometry: 'Nested radial bowls · 5-Koi ring',
     motion: 'Frost-to-gold thaw · Orbital koi ring',
     formula: 'C(t) = mix(C_frost, C_gold, thaw(y,t))',
@@ -247,15 +247,15 @@ const CHAPTERS = [
     night: '#0a1f22',
     aura: 'rgba(84, 212, 194, 0.22)',
     coreColor: [1.0, 0.80, 0.46],
-    palette: [[0.44, 0.065, 0.23], [0.95, 0.42, 0.58], [1.0, 0.94, 0.90]],
+    palette: [[.25,.038,.105],[.78,.23,.40],[.94,.58,.64]],
     type: 'lotus_koi',
     effectId: 9,
     atmosphere: 'lotus_frost',
     wrapStyle: 'none',
     heads: [
-      [0.02, 0.66, 0.20, 1.34, -0.44, 0.04],
-      [-0.96, -0.08, -0.22, 0.54, -0.48, 0.40],
-      [0.98, -0.36, -0.10, 0.46, -0.32, -0.46]
+      [0.02, .66, -.10, 1.04, -.44,.04],
+      [-1.02,-.11,-.54,.48,-.48,.40],
+      [1.04,-.27,-.32,.43,-.32,-.46]
     ],
     seed: 77
   }

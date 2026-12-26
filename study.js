@@ -1,4 +1,4 @@
-/* Herbarium of Light — Vol. V Archival Ink Blueprint Sketches for All 10 Chapters. */
+/* Herbarium of Light — Vol. VI Archival Ink Blueprint Sketches for All 10 Chapters. */
 function sketchStudy(canvas, ch) {
   if (!canvas || !ch) return;
   const ctx = canvas.getContext('2d');
@@ -38,8 +38,8 @@ function sketchStudy(canvas, ch) {
   ctx.setLineDash([]);
 
   ctx.strokeStyle = '#5e5b4e';
-  ctx.lineWidth = 1.0;
-  ctx.globalAlpha = 0.82;
+  ctx.lineWidth = 1.3;
+  ctx.globalAlpha = 0.94;
 
   let leftLabel = 'Fig. A — Radial Plan';
   let rightLabel = 'Fig. B — Surface Section';

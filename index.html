@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#06070a">
-<meta name="description" content="Herbarium of Light — Vol. V High-Density 3D WebGL Living Atlas of botanical, aquatic, deep-sea, nocturnal, and mythic sculptures inside a realistic 3D curved hardcover book.">
+<meta name="description" content="Herbarium of Light — Vol. VI Art-Directed 3D WebGL Living Atlas of botanical, aquatic, deep-sea, nocturnal, and mythic sculptures inside a realistic 3D curved hardcover book.">
 <title>Herbarium of Light — Living 3D Botanical & Midnight Atlas</title>
-<link rel="stylesheet" href="./styles.css?v=9">
+<link rel="stylesheet" href="./styles.css?v=10">
 </head>
 <body>
 <div class="ambient-aura" aria-hidden="true"></div>
@@ -15,12 +15,12 @@
   <a href="#" class="brand" aria-label="Herbarium of Light, first plate">
     <span class="brand-seal" aria-hidden="true">✳</span>
     <span class="brand-wordmark">HERBARIUM<span class="brand-light"> OF LIGHT</span></span>
-    <span class="brand-edition" aria-hidden="true">VOL. V · 3D</span>
+    <span class="brand-edition" aria-hidden="true">VOL. VI</span>
   </a>
   <div class="masthead-actions">
     <button class="pill-btn" id="autoTour" type="button" aria-pressed="false" title="Toggle hands-free gallery tour">
       <span class="pill-dot" aria-hidden="true"></span>
-      <span>Showcase</span>
+      <span id="tourLabel">Showcase</span>
     </button>
     <button class="index-toggle" id="indexToggle" type="button" aria-expanded="false" aria-controls="indexPanel">
       <span class="index-icon" aria-hidden="true">≡</span>
@@ -78,12 +78,14 @@
         <div class="plate-frame" aria-hidden="true"></div>
         <div class="plate-header">
           <span id="plateNumber">PLATE 01 · BOTANICAL</span>
-          <span class="plate-hint">DRAG PLATE TO ORBIT · DRAG EDGE TO TURN</span>
+          <span class="plate-hint">Drag to orbit · Turn at edge</span>
         </div>
 
-        <div class="art-stage" id="artStage">
+        <div class="art-stage" id="artStage" tabindex="0" aria-label="Interactive sculpture. Use arrow keys to orbit; plus or minus to zoom.">
           <canvas id="backdrop" aria-hidden="true"></canvas>
-          <canvas id="flowerCanvas" aria-label="A mathematically sculpted 3D artwork blooming with light."></canvas>
+          <canvas id="introPreview" aria-hidden="true" hidden></canvas>
+          <div class="preparing" id="preparing" role="status" hidden>Preparing plate…</div>
+          <canvas id="flowerCanvas" role="img" aria-label="A mathematically sculpted 3D artwork blooming with light."></canvas>
           <canvas id="atmosphere" aria-hidden="true"></canvas>
           <div class="fallback" id="fallback" hidden>This browser does not support WebGL or Canvas. Please open the book in a modern browser.</div>
         </div>
@@ -93,13 +95,14 @@
             <div class="timeline-fill" id="timelineFill"></div>
             <div class="timeline-thumb" id="timelineThumb"></div>
           </div>
-          <span class="phase-label" id="phaseLabel">LACE TRACE</span>
+          <span class="timeline-readout"><span class="phase-label" id="phaseLabel">TRACE</span><span id="elapsed">0:00 / 0:06</span></span>
         </div>
 
         <div class="plate-footer">
           <span id="plateTitle">Rosa × hybrida</span>
           <span class="live-indicator"><i></i> <span id="modeLabel">LIVE STUDY</span></span>
         </div>
+        <button class="focus-exit" id="exitFocus" aria-label="Exit fullscreen artwork" type="button" hidden>✕</button>
         <button class="page-corner" id="cornerNext" aria-label="Peel or turn to next plate" type="button" title="Hover to peel · Click or drag to turn"><span>↗</span></button>
       </section>
 
@@ -111,6 +114,10 @@
 
     </article>
   </div>
+  <details class="field-notes" id="fieldNotes">
+    <summary>Field notes <span aria-hidden="true">＋</span></summary>
+    <div class="notes-content"><p id="notesDescription"></p><canvas id="notesStudy" role="img" aria-label="Botanical geometry diagram"></canvas><code id="notesFormula"></code><div class="notes-meta"><div><small>Geometry</small><strong id="notesGeometry"></strong></div><div><small>Choreography</small><strong id="notesMotion"></strong></div></div></div>
+  </details>
 
   <!-- NAVIGATION & FLOATING GLASS DOCK -->
   <section class="book-controls" aria-label="Book navigation">
@@ -132,7 +139,7 @@
     </button>
   </section>
 
-  <div class="art-controls" role="toolbar" aria-label="Visual shader controls">
+  <div class="art-controls" role="group" aria-label="Artwork playback and rendering controls">
     <button class="utility" id="replay" type="button" aria-label="Replay reveal">
       <span aria-hidden="true">↻</span> Replay
     </button>
@@ -140,23 +147,27 @@
       <span aria-hidden="true">Ⅱ</span> Pause
     </button>
     <div class="mode-switch" role="group" aria-label="Visual shader mode">
-      <button class="mode-btn active" data-mode="1" type="button" aria-pressed="true">ASCII</button>
+      <button class="mode-btn active" data-mode="3" type="button" aria-pressed="true">Artist’s Cut</button>
+      <button class="mode-btn" data-mode="1" type="button" aria-pressed="false">ASCII</button>
       <button class="mode-btn" data-mode="0" type="button" aria-pressed="false">Velvet 3D</button>
       <button class="mode-btn" data-mode="2" type="button" aria-pressed="false">Crystal Lace</button>
     </div>
+    <button class="utility icon-utility" id="resetCamera" type="button" aria-label="Reset camera" title="Reset camera">⤢</button>
+    <button class="utility icon-utility" id="focusArt" type="button" aria-label="Fullscreen artwork" title="Fullscreen artwork">⛶</button>
   </div>
 </main>
 
-<aside class="index-panel" id="indexPanel" aria-label="Atlas index" hidden>
+<div class="index-backdrop" id="indexBackdrop" hidden></div>
+<aside class="index-panel" id="indexPanel" role="dialog" aria-modal="true" aria-labelledby="indexTitle" hidden>
   <div class="index-heading">
     <div>
       <p>HERBARIUM OF LIGHT</p>
-      <h2>Ten 3D Living Plates</h2>
+      <h2 id="indexTitle">The living atlas</h2>
     </div>
     <button id="indexClose" class="icon-button" aria-label="Close index" type="button">×</button>
   </div>
   <div class="index-list" id="indexList"></div>
-  <div class="index-shortcuts">
+  <div class="index-shortcuts"><span class="touch-guide">Tap a plate · Swipe the paper to turn · Drag artwork to orbit</span>
     <span><kbd>←</kbd> <kbd>→</kbd> Turn</span>
     <span><kbd>Space</kbd> Pause</span>
     <span><kbd>R</kbd> Replay</span>
@@ -166,11 +177,12 @@
 
 <div id="screenReaderStatus" class="sr-only" role="status" aria-live="polite"></div>
 
-<script src="./chapters.js?v=9"></script>
-<script src="./geometry.js?v=9"></script>
-<script src="./renderer.js?v=9"></script>
-<script src="./study.js?v=9"></script>
-<script src="./pageflip.js?v=9"></script>
-<script src="./app.js?v=9"></script>
+<script src="./chapters.js?v=10"></script>
+<script src="./geometry.js?v=10"></script>
+<script src="./renderer.js?v=10"></script>
+<script src="./study.js?v=10"></script>
+<script src="./pageflip.js?v=10"></script>
+<script src="./preview.js?v=10"></script>
+<script src="./app.js?v=10"></script>
 </body>
 </html>
