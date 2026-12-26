@@ -21,7 +21,7 @@ const CHAPTERS = [
     effectId: 0,
     atmosphere: 'rose_threads',
     wrapStyle: 'none',
-    heads: [[0.02, 0.77, 0.24, 1.50, -0.32, 0.11]],
+    heads: [[0.02, 0.80, 0.24, 1.28, -0.64, 0.16]],
     seed: 83
   },
   {
@@ -74,9 +74,9 @@ const CHAPTERS = [
     category: 'NOCTURNAL',
     latin: 'Ipomoea alba',
     line: 'A bloom that wakes only for the moon.',
-    description: 'A pearlescent trumpet wakes beneath an off-center cratered moon. Its five fused, translucent lobes open from a recessed throat, framed by climbing midnight vines.',
+    description: 'A luminous five-lobed trumpet opens from a recessed throat. Fine radial filaments and climbing vines assemble around the central corolla.',
     geometry: 'Fivefold fluted chalice & vines',
-    motion: 'Moonrise · Bioluminescent vein pulse',
+    motion: 'Trumpet opening · Radial filament pulse',
     formula: 'z(u,v) = c·u² + 0.24·sin(πu)',
     accent: '#dce8ff',
     night: '#0a1020',

@@ -480,9 +480,10 @@ varying vec4 vParticle;`)
   if(visible<.002){gl_Position=vec4(3.0,3.0,3.0,1.0);gl_PointSize=0.0;vParticle=vec4(0.0);return;}
   vec3 view = spinYX(p, uYaw, uPitch);`)
  .replace('vNormal = normal;',`
-  float size = mix(1.20,1.82,fract(seed*31.17));
-  size *= mix(.88,1.12,aParticle.w);
-  if(kind>6.5&&kind<8.5)size*=.86;
+  float size = mix(2.05,2.75,fract(seed*31.17));
+  size *= mix(.91,1.21,aParticle.w);
+  if(kind>6.5&&kind<8.5)size*=1.08;
+  if(kind>.5&&kind<1.5)size*=1.18;
   if(uMode>0.5&&uMode<1.5)size=3.8;
   if(uPointPass>.5)size*=3.6;
   gl_PointSize=clamp(size*uPixel*projection,1.0,11.0);
@@ -512,53 +513,53 @@ void main(){
  float edge=pow(abs(v-.5)*2.0,8.0);
  float vein=pow(.5+.5*cos(v*69.0+sin(u*7.0)*1.8),10.0)*.6;
  float pulse=.85+.15*sin(uTime*2.0-u*7.0+vWorld.y*2.2);
- vec3 base=pow(max(vColor,vec3(.001)),vec3(.70));
+ vec3 base=pow(max(vColor,vec3(.001)),vec3(.52));
  // Dim interiors and brighter tips create visible volumetric layering.
- vec3 col=base*(.64+.36*lit)*side;
+ vec3 col=base*(.83+.33*lit)*side;
  if(vKind<.5){
    col+=base*(rim*.27+vein*.15+edge*.20+pow(u,5.0)*.32);
-   if(uEffect<.5)col=mix(col,vec3(1.0,.39,.61),.20*(.25+u));
+   if(uEffect<.5)col=mix(col,vec3(1.0,.62,.77),.27*(.30+u)+.23*vParticle.z);
    if(uEffect>2.5&&uEffect<3.5){
      float ray=pow(.5+.5*cos(v*31.4159),12.0);
-     col=mix(col,vec3(.78,.90,1.),.24+ray*.28);
+     col=mix(col,vec3(.89,.95,1.),.50+ray*.30);
      col+=vec3(.55,.66,.43)*pow(1.0-u,4.0)*.22;
    }
  }
- if(vKind>.5&&vKind<1.5){col*=1.10;col+=vec3(.07,.25,.16)*(vein+.3);}
+ if(vKind>.5&&vKind<1.5){col=mix(col,vec3(.38,.84,.60),.40);col+=vec3(.12,.34,.18)*(vein+.25);if(uEffect<.5)col=mix(col,vec3(.85,.36,.57),.58);}
  if(vKind>4.5&&vKind<5.5){
    float scale=pow(.5+.5*cos(u*125.0+sin(v*57.0)*1.25),9.0);
    col+=base*(rim*.3+scale*.35);col*=1.06;
  }
  if(vKind>5.5&&vKind<6.5){
    float rib=pow(.5+.5*cos(v*100.53),7.0);
-   col=mix(vec3(.10,.50,.86),vec3(.42,.88,1.),rib*.48+rim*.34);
+   col=mix(vec3(.23,.69,1.),vec3(.76,.96,1.),rib*.48+rim*.34);
    col=mix(col,vec3(.89,.51,1.),pow(u,13.0)*.78);
  }
- if(vKind>6.5&&vKind<8.5)col*=1.16;
+ if(vKind>6.5&&vKind<8.5)col=mix(col,vec3(.70,.83,1.),.25);
  if(uEffect>4.5&&uEffect<5.5)col+=base*(.24+.15*sin(8.0*u-uTime*3.0))*pulse;
  if(uEffect>8.5&&vKind<4.5){float thaw=smoothstep(3.2,6.0,uTime);col=mix(mix(vec3(.21,.56,.80),vec3(.76,.96,1.),lit),col,thaw);}
  float spark=pow(.5+.5*sin(vParticle.w*173.0+uTime*(1.25+vParticle.w)),14.0);
  col=mix(col,vec3(1.0,.96,.91),spark*.28+vParticle.y*.13);
  col=clamp(col,0.0,1.0);
  float curve=vParticle.z;
- float alpha=mix(.28,.63,curve);
- if(vKind>5.5&&vKind<6.5)alpha*=mix(.45,.82,rim);
- if(vKind>6.5&&vKind<7.5)alpha*=.70;
+ float alpha=mix(.48,.94,curve);
+ if(vKind>5.5&&vKind<6.5)alpha*=mix(.56,.95,rim);
+ if(vKind>6.5&&vKind<7.5)alpha*=.95;
  if(uMode>1.5&&uMode<2.5){
    if(curve<.5&&rim<.66&&vParticle.y<.15)discard;
    alpha*=1.16;
  }
- alpha*=vParticle.x*(.66+.34*lit)*pulse;
- alpha*=mix(1.0,.54,vParticle.y);
+ alpha*=vParticle.x*(.80+.20*lit)*pulse;
+ alpha*=mix(1.0,.70,vParticle.y);
  if(uPointPass>.5){
     if(curve<.5 && vParticle.w>.29)discard;
-    alpha*=.042*exp(-rr*3.1);
+    alpha*=.076*exp(-rr*3.0);
     gl_FragColor=vec4(col,alpha);
  }else{
     if(ascii){float idx=5.0+floor(vParticle.w*10.0);
        float mark=texture2D(uGlyphTex,(vec2(idx,0.0)+vec2(gl_PointCoord.x,1.0-gl_PointCoord.y))/vec2(16.0,2.0)).r;
        if(mark<.24)discard;alpha*=mark*.80;
-    }else alpha*=exp(-rr*2.15)*(1.0-smoothstep(.67,1.0,rr));
+    }else alpha*=exp(-rr*1.15)*(1.0-smoothstep(.65,1.0,rr));
     gl_FragColor=vec4(col,alpha);
  }
 }
@@ -646,7 +647,7 @@ class BotanicalRenderer {
       alpha: true,
       antialias: true,
       preserveDrawingBuffer: false,
-      premultipliedAlpha: false,
+      premultipliedAlpha: true,
       powerPreference: 'high-performance'
     });
 
@@ -783,7 +784,7 @@ class BotanicalRenderer {
     for(const n of ['aPos','aClosed','aNormal','aColor','aUv','aInfo','aParticle'])this.pointAttrs[n]=gl.getAttribLocation(this.pointProgram,n);
     this.pointUniforms={};
     for(const n of ['uTime','uAspect','uYaw','uPitch','uZoom','uFit','uMode','uGlyphTex','uPixel','uEffect','uCoreColor','uPointPass'])this.pointUniforms[n]=gl.getUniformLocation(this.pointProgram,n);
-    this.pointVBO=gl.createBuffer();
+    this.pointVBO=gl.createBuffer();this.maxAttribs=gl.getParameter(gl.MAX_VERTEX_ATTRIBS);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.disable(gl.BLEND);
@@ -1099,7 +1100,7 @@ class BotanicalRenderer {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     gl.useProgram(this.program);
-    for(let i=0;i<gl.getParameter(gl.MAX_VERTEX_ATTRIBS);i++)gl.disableVertexAttribArray(i);
+    for(let i=0;i<this.maxAttribs;i++)gl.disableVertexAttribArray(i);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.activeVBO);
     const list = [
       [this.attrs.aPos, 3, 0],
@@ -1148,7 +1149,7 @@ class BotanicalRenderer {
     this.dragOrbit[1]=lerp(this.dragOrbit[1],this.targetOrbit[1],.11);
     this.zoom=lerp(this.zoom,this.targetZoom,.11);
     const ch=this.ch,type=ch.type,aspect=w/h,px=w/Math.max(1,this.canvas.clientWidth);
-    const fit=type==='koi'?.39:type==='butterfly'?.49:type==='jellyfish'?.48:type==='phoenix'?.402:type==='lotus_koi'?.43:.415;
+    const fit=type==='koi'?.39:type==='butterfly'?.49:type==='jellyfish'?.48:type==='phoenix'?.402:type==='lotus_koi'?.43:type==='rose'?.377:type==='moonflower'?.378:.415;
     const yaw=(type==='phoenix'?-0.10:0)+this.dragOrbit[0]+this.view[0]*.14+(this.reduced?0:.12*Math.sin(this.time*.41));
     const pitch=(type==='lotus_koi'?.49:type==='rose'?.06:0)+this.dragOrbit[1]-this.view[1]*.09+(this.reduced?0:.035*Math.sin(this.time*.37));
     const cc=ch.coreColor||[1,.85,.75],u=this.pointUniforms;
@@ -1156,7 +1157,7 @@ class BotanicalRenderer {
     gl.useProgram(this.pointProgram);
     gl.bindBuffer(gl.ARRAY_BUFFER,this.pointVBO);
     // Explicit vertex layout; no stale attributes from the mesh or page-turn programs.
-    for(let i=0;i<gl.getParameter(gl.MAX_VERTEX_ATTRIBS);i++)gl.disableVertexAttribArray(i);
+    for(let i=0;i<this.maxAttribs;i++)gl.disableVertexAttribArray(i);
     for(const [name,n,offset] of [['aPos',3,0],['aClosed',3,12],['aNormal',3,24],['aColor',3,36],['aUv',2,48],['aInfo',2,56],['aParticle',4,64]]){
       const loc=this.pointAttrs[name];if(loc>=0){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,80,offset);}
     }
@@ -1234,8 +1235,8 @@ class BotanicalRenderer {
       const b=cv.getContext('2d'), seed=rng(this.ch.seed+259);
       const aquatic=kind==='koi_pond'||kind==='lotus_frost'||kind==='spider_water';
       const deep=kind==='abyss_plankton';
-      const colors = aquatic ? ['#0b272a','#041217','#03080a'] : deep ? ['#11304b','#071523','#03060d'] : kind==='phoenix_embers'?['#342012','#150906','#050506']:kind==='rose_threads'?['#26101c','#0c0710','#040509']:kind==='lavender_vortex'?['#24203c','#0d1020','#05060e']:['#17243a','#0b101d','#05070b'];
-      const g=b.createRadialGradient(w*(kind==='moonflower_halo'?.70:.52),h*.35,0,w*.52,h*.47,h*.77);
+      const colors = aquatic ? ['#0b272a','#041217','#03080a'] : deep ? ['#081a2d','#050d15','#020509'] : kind==='phoenix_embers'?['#342012','#150906','#050506']:kind==='rose_threads'?['#1d0710','#0a040b','#030407']:kind==='lavender_vortex'?['#24203c','#0d1020','#05060e']:['#101b30','#070b15','#03050a'];
+      const g=b.createRadialGradient(w*(kind==='moonflower_halo'?.50:.52),h*.35,0,w*.52,h*.47,h*.77);
       g.addColorStop(0,colors[0]);g.addColorStop(.48,colors[1]);g.addColorStop(1,colors[2]);b.fillStyle=g;b.fillRect(0,0,w,h);
       // Layered soft bokeh, stage silhouettes, water caustics.
       for(let i=0;i<(deep?35:18);i++){
@@ -1245,7 +1246,7 @@ class BotanicalRenderer {
         a.addColorStop(1,'rgba(0,0,0,0)');b.fillStyle=a;b.fillRect(x-r,y-r,r*2,r*2);
       }
       if(aquatic||deep){
-        b.strokeStyle=deep?'rgba(65,156,207,.065)':'rgba(93,182,160,.11)';
+        b.strokeStyle=deep?'rgba(65,156,207,.025)':'rgba(93,182,160,.11)';
         b.lineWidth=Math.max(.65,w/620);
         for(let k=0;k<23;k++){
           const y=h*(k/22),ph=seed()*TAU;
@@ -1265,7 +1266,7 @@ class BotanicalRenderer {
     }
     c.drawImage(this.staticBackdrop,0,0);
     if(kind==='abyss_plankton'||kind==='koi_pond'||kind==='lotus_frost'){
-      c.save();c.globalCompositeOperation='screen';c.strokeStyle='rgba(89,177,166,.105)';c.lineWidth=Math.max(.6,w/650);
+      c.save();c.globalCompositeOperation='screen';c.strokeStyle='rgba(89,177,166,.037)';c.lineWidth=Math.max(.6,w/650);
       for(let k=0;k<7;k++){
         c.beginPath();
         const y=h*(.12+k*.12);

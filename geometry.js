@@ -900,7 +900,7 @@ function build(ch) {
     const base = ch.type==='moonflower' ? [i===0?-.20:(i===1?-1.12:1.02),-2.20,-.10+i*.035] : ch.type==='lotus_koi' ? [x*.82,-.92,z-.28] : [(i - (ch.heads.length - 1) / 2) * 0.17, ch.type === 'spider_lily' ? -1.72 : -2.44, (i % 2) * 0.15 - 0.06];
     const tip = [x, y - 0.05, z - 0.032];
     const sDelay = stemBaseDelay + i * (ch.type === 'sakura' ? 0.055 : 0.12);
-    const path = stem(mesh, base, tip, (i % 2 ? -1 : 1) * (0.20 + 0.30 * r()), sDelay, ch.type === 'sakura' ? 0.028 : 0.032, 16, 7, leafPal);
+    const path = stem(mesh, base, tip, (i % 2 ? -1 : 1) * (0.20 + 0.30 * r()), sDelay, ch.type === 'sakura' ? 0.028 : ch.type==='rose'?.046:.032, 16, 7, leafPal);
 
     const leafCount = ch.type === 'rose' ? 2 : ch.type === 'spider_lily' ? 1 : ch.type === 'sakura' ? 1 : ch.type === 'moonflower' ? 3 : ch.type==='lotus_koi'?0:3;
     for (let j = 0; j < leafCount; j++) {
