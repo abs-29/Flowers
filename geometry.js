@@ -392,9 +392,12 @@ function buildKoi3D(mesh, len, width, height, orbitR, angleOffset, orbitY, varia
   // Peduncle overlaps caudal root. Root is smaller than hull girth at x=-.43L.
   patch(24,22,(u,v)=>{
     const k=(v-.5)*2,fork=1-.37*Math.exp(-k*k*7)*Math.pow(u,1.65);
-    return [(-.421-u*.46*fork)*len,
-      k*height*(.14+1.32*Math.pow(u,.83)) + .045*height*Math.sin(k*TAU+u*5)*u,
-      .035*width*Math.sin(k*PI*9)*u + .12*width*Math.sin(u*PI)*k];
+    const y=k*height*(.14+1.32*Math.pow(u,.83)) + .045*height*Math.sin(k*TAU+u*5)*u;
+    const z=.035*width*Math.sin(k*PI*9)*u + .12*width*Math.sin(u*PI)*k;
+    // A gentle progressive twist opens the caudal fan in the overhead view
+    // without separating its root from the body or changing fish-space X.
+    const twist=(angleOffset>PI?-1:1)*.96*smoothStep(.04,.82,u);
+    return [(-.421-u*.46*fork)*len,y*Math.cos(twist)-z*Math.sin(twist),y*Math.sin(twist)+z*Math.cos(twist)];
   },(u,v)=>koiColor(u,v,true));
   for(const side of [-1,1]){
     patch(17,13,(u,v)=>{

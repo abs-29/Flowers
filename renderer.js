@@ -385,7 +385,7 @@ void main() {
 
   /* ---- 3. PBR-INSPIRED 3D LIGHTING ---- */
   float cavity = 0.74 + 0.26*smoothstep(.15,.77,uClamped);
-  float grain = .91+.09*sin(vUv.x*237.0+sin(vUv.y*140.0)*2.0);
+  float grain = .96+.04*sin(vUv.x*237.0+sin(vUv.y*140.0)*2.0);
   vec3 shaded = base * (.18+.78*diffuse+.17*bounce)*ao*cavity*grain;
   shaded += mix(base,base*vec3(1.1,1.02,.92),.62)*fresnel*(vKind<.5?.28:.19);
   shaded += mix(base,vec3(.92,.83,.69),.22)*sheen*(vKind>3.5&&vKind<4.5?.31:.13);
@@ -427,7 +427,7 @@ void main() {
   }
 
   /* ---- 5. BUILT-IN ACES FILMIC TONE MAPPING (GUARANTEES ZERO WHITE-OUT!) ---- */
-  float exposure = (uEffect>2.5 && uEffect<3.5) ? .78 : (uEffect>4.5&&uEffect<5.5) ? .80 : .96;
+  float exposure = (uEffect>2.5 && uEffect<3.5) ? 1.02 : (uEffect>4.5&&uEffect<5.5) ? .94 : .96;
   color = max(color*exposure, vec3(0.0));
   color = (color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14);
   color = pow(clamp(color, 0.0, 1.0), vec3(1.02));
@@ -997,8 +997,8 @@ class BotanicalRenderer {
     gl.uniform1i(this.uniform.uGlyphTex, 0);
     gl.uniform1f(this.uniform.uTime, this.time);
     gl.uniform1f(this.uniform.uAspect, aspect);
-    const fit=this.ch.type==='butterfly'?.46:this.ch.type==='jellyfish'?.44:this.ch.type==='koi'?.42:this.ch.type==='phoenix'?.395:this.ch.type==='lotus_koi'?.40:.39;
-    gl.uniform1f(this.uniform.uFit, Math.min(fit, aspect*(this.ch.type==='phoenix'?.43:.49)));
+    const fit=this.ch.type==='butterfly'?.46:this.ch.type==='jellyfish'?.44:this.ch.type==='koi'?.34:this.ch.type==='phoenix'?.395:this.ch.type==='lotus_koi'?.40:.39;
+    gl.uniform1f(this.uniform.uFit, Math.min(fit, aspect*(this.ch.type==='phoenix'||this.ch.type==='koi'?.43:.49)));
     gl.uniform1f(this.uniform.uYaw, yaw);
     gl.uniform1f(this.uniform.uPitch, pitch);
     gl.uniform1f(this.uniform.uZoom, this.zoom);

@@ -13,7 +13,7 @@ function makePreview(ch,data,w=180,h=210){
   const ctx=cv.getContext('2d'), g=ctx.createRadialGradient(w*.52,h*.43,0,w/2,h/2,h*.68);
   g.addColorStop(0,ch.night);g.addColorStop(1,'#080a0d');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
   const yaw=ch.type==='phoenix'?-.24:ch.type==='butterfly'?.11:0,pitch=ch.type==='lotus_koi'?.50:0;
-  const fit=Math.min(ch.type==='butterfly'?.46:ch.type==='koi'?.42:.39,(w/h)*.47);
+  const fit=Math.min(ch.type==='butterfly'?.46:ch.type==='koi'?.34:.39,(w/h)*.47);
   const points=[],step=Math.max(1,Math.ceil(data.length/16/14000))*16;
   for(let i=0;i<data.length;i+=step){
     let x=data[i],y=data[i+1],z=data[i+2],kind=data[i+15];
