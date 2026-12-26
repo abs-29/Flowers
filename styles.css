@@ -37,3 +37,24 @@ button{border:0;background:none}a{color:inherit;text-decoration:none}.masthead{h
 #flowerCanvas{filter:drop-shadow(0 0 6px var(--aura))}
 /* Compact but still readable controls at standard laptop heights. */
 @media(min-width:721px){.art-controls{margin-top:2px}.experience{padding-bottom:4px}.book-shell{margin-bottom:0}}
+/* Compositor-only flip; the live scene pauses while its static duplicate moves. */
+#flowerCanvas{filter:none}
+.turn-leaf{filter:none;animation:none!important;contain:layout style;will-change:transform}
+.turn-leaf.forward{transform:rotateY(0deg)}
+.turn-leaf.backward{transform:rotateY(0deg)}
+.turn-leaf.forward.animate{animation:turnForward .78s cubic-bezier(.46,.03,.25,.99) both!important}
+.turn-leaf.backward.animate{animation:turnBackward .78s cubic-bezier(.46,.03,.25,.99) both!important}
+.turn-face.art>canvas{width:calc(100% - 36px);height:calc(100% - 78px);position:absolute;inset:38px 18px 40px;object-fit:contain}
+.turn-label{position:absolute;left:7%;top:6%;font:italic 13px Georgia,serif;color:#c6b9a9;letter-spacing:.3px}
+.turning .art-stage{visibility:hidden}
+.turning .plate-bg{transition:none}
+.turning .live-indicator i{animation-play-state:paused}
+@media(max-width:720px){
+ .turn-leaf.forward.animate,.turn-leaf.backward.animate{animation:mobileTurn .72s cubic-bezier(.4,.05,.23,1) both!important}
+ .turn-face.art>canvas{inset:28px 11px;width:calc(100% - 22px);height:calc(100% - 56px)}
+}
+.botanical-study{width:100%;height:auto;max-height:145px;object-fit:contain;object-position:left center;margin:0 0 5px;display:block;opacity:.92}
+.paper:before,body:before{mix-blend-mode:normal}
+.turning-back .art-stage{visibility:visible}
+@media(max-width:720px),(max-height:730px){.botanical-study{display:none}}
+@media(min-width:721px) and (max-height:810px){.botanical-study{max-height:112px}.chapter-body{margin-bottom:5px}.chapter-details{padding-top:9px}}

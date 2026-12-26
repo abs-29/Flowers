@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#100f12">
 <meta name="description" content="An interactive botanical atlas of flowers made from mathematics and light.">
 <title>Herbarium of Light — A living botanical atlas</title>
-<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./styles.css?v=5">
 </head>
 <body>
 <header class="masthead">
@@ -25,6 +25,7 @@
             <p class="epigraph" id="epigraph">Some things unfold slowly.</p>
             <p class="description" id="description">A constellation of velvet petals, opening one layer at a time. Each curve is drawn from an equation; each glimmer is a brief moment of light.</p>
           </div>
+          <canvas id="botanicalStudy" class="botanical-study" aria-label="Botanical geometry: plan and surface section"></canvas>
           <div class="chapter-details">
             <div class="detail-rule"></div>
             <div class="details-grid">
@@ -69,8 +70,10 @@
   <div class="index-list" id="indexList"></div>
 </aside>
 <div id="screenReaderStatus" class="sr-only" role="status" aria-live="polite"></div>
-<script src="./chapters.js"></script>
-<script src="./renderer.js"></script>
-<script src="./app.js"></script>
+<script src="./chapters.js?v=5"></script>
+<script src="./geometry.js?v=5"></script>
+<script src="./renderer.js?v=5"></script>
+<script src="./study.js?v=5"></script>
+<script src="./app.js?v=5"></script>
 </body>
 </html>

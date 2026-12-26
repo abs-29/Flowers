@@ -16,7 +16,7 @@ Open http://localhost:8000 in a current browser with WebGL enabled. The project 
 
 - Turn the paper leaf using Previous, Next, the folded corner, arrow keys, or horizontal swipe.
 - Open the Index to jump to any flower.
-- Replay bloom, pause or resume, or switch between glyph-textured and smooth botanical rendering.
+- Replay bloom, pause or resume, or switch between screen-aligned ASCII and smooth botanical rendering.
 - Use the URL fragment (e.g. `#lotus`) to bookmark a flower.
 - Move the pointer over the plate for a subtle interactive camera angle.
 - Reduced-motion system settings disable continuous motion and animated page turns.
@@ -30,8 +30,11 @@ Rose · Lily · Sunflower · Sakura · Lavender · Tulip · Daisy · Orchid · P
 - `index.html`: semantic two-page book and controls
 - `styles.css`: editorial responsive layout, paper/spine detail, 3D page turning
 - `chapters.js`: distinct species, palette, arrangement and original chapter text
-- `renderer.js`: custom WebGL mesh generation, petal/leaf/stem/seed geometry, shader-based growth, perspective, lighting, generated ASCII texture, and Canvas atmosphere
-- `app.js`: book state, navigation, keyboard/swipe, index, controls and accessibility
+- `geometry.js`: species-specific high-density procedural surfaces, curved rose/peony petal shells, foliage, seed discs, lavender florets, folded paper, satin ribbon
+- `geometry-worker.js`: prepares and transfers vertex buffers off the UI thread; adjacent chapters are prefetched
+- `renderer.js`: custom WebGL shader-based growth, contour-first illumination, veins, screen-aligned ASCII, and moving Canvas atmosphere
+- `study.js`: small original botanical plan and section sketches on each paper page
+- `app.js`: book state, navigation, keyboard/swipe, index, controls and accessibility; a frozen outgoing canvas drives a compositor-only page turn; new GPU geometry is uploaded after the animation
 - `REFERENCE_ANALYSIS.md`: independent technical review and implementation notes
 - `tests/geometry.cjs`: 10-species CPU mesh validation
 
@@ -42,5 +45,7 @@ node tests/geometry.cjs
 ## Creative reference
 
 The educational reference was [diamondart.dev / @halilcolak.dev](https://www.tiktok.com/@halilcolak.dev) and the creator's [public code catalog](https://halilcolak.com/kaynak-kodlar). The catalog exposes static-frame Python artwork and explains the animation concepts. This website is a separate, original JavaScript/WebGL implementation with new flower geometry, visual composition, colors, typography, interaction, and text. No creator files, videos, artwork, source code, or music are bundled.
+
+The scene preparation worker needs an HTTP or HTTPS origin. If a browser cannot start the worker, it prepares the scene before starting the flip on the main thread. Performance varies by GPU, browser and screen size.
 
 WebGL is preferred for the full shaded artwork. Browsers without WebGL use an animated Canvas 2D point-cloud renderer. No network services, analytics, fonts, images, or audio are loaded by the website.

@@ -10,13 +10,13 @@
  const fmt=n=>String(n+1).padStart(2,'0');
  const slug=ch=>ch.name.toLowerCase();
  function setText(i){
-  const c=CHAPTERS[i];chapter.textContent='CHAPTER '+roman[i];latin.textContent=c.latin;flowerName.textContent=c.name;epigraph.textContent=c.line;desc.textContent=c.description;geometry.textContent=c.geometry;motion.textContent=c.motion;folio.textContent=fmt(i);
+  const c=CHAPTERS[i];chapter.textContent='CHAPTER '+roman[i];latin.textContent=c.latin;flowerName.textContent=c.name;epigraph.textContent=c.line;desc.textContent=c.description;geometry.textContent=c.geometry;motion.textContent=c.motion;folio.textContent=fmt(i);sketchStudy($('botanicalStudy'),c);
  }
- function setArtwork(i){
+ function setArtwork(i,vertices){
   const c=CHAPTERS[i];document.documentElement.style.setProperty('--accent',c.accent);document.documentElement.style.setProperty('--night',c.night);document.documentElement.style.setProperty('--aura',c.aura);
   plate.textContent='PLATE '+fmt(i);plateTitle.textContent=c.latin;
   $('flowerCanvas').setAttribute('aria-label','Animated procedural '+c.name+' illustration made of mathematical 3D surfaces.');
-  renderer.load(c);if(paused)renderer.time=5.5;renderer.setPause(paused);renderer.setGlyph(glyph);
+  renderer.load(c,vertices);if(paused){renderer.time=7;renderer.draw()}renderer.setPause(paused);renderer.setGlyph(glyph);
  }
  function controls(){
   $('currentPage').textContent=fmt(current);$('totalPages').textContent=String(total).padStart(2,'0');
@@ -25,41 +25,56 @@
   for(const [i,b] of [...indexList.children].entries()){if(i===current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  }
  function setHash(i){history.replaceState(null,'','#'+slug(CHAPTERS[i]))}
- function makeArtFace(klass,src,c){
+ function makeArtFace(klass,frame,c){
   const div=document.createElement('div');div.className='turn-face art '+klass;div.style.background='radial-gradient(ellipse at 50% 35%,'+c.night+',#09090c 75%)';
-  const image=new Image();image.alt='';image.src=src;div.append(image);const text=document.createElement('span');text.style.cssText='position:absolute;left:7%;top:6%;font:9px Arial;letter-spacing:2px;color:#c6b9a9';text.textContent=c.latin;div.append(text);return div;
+  if(frame){frame.setAttribute('aria-hidden','true');div.append(frame)}
+  const text=document.createElement('span');text.className='turn-label';text.textContent=c.latin;div.append(text);return div;
  }
- function makePaperFace(klass,clonedContent){
+ function makePaperFace(klass,content,i){
   const div=document.createElement('div');div.className='turn-face '+klass+' paper';
-  if(clonedContent){const content=clonedContent.cloneNode(true);content.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));div.append(content)}
+  if(content){const clone=content.cloneNode(true);
+   if(i!==undefined){const c=CHAPTERS[i],data={chapter:'CHAPTER '+roman[i],latin:c.latin,flowerName:c.name,epigraph:c.line,description:c.description,geometry:c.geometry,motion:c.motion,folio:fmt(i)};
+    for(const [id,value] of Object.entries(data)){const target=clone.querySelector('#'+id);if(target)target.textContent=value}
+   }
+   const sketch=clone.querySelector('#botanicalStudy');if(sketch){if(i!==undefined)sketchStudy(sketch,CHAPTERS[i]);else{const source=content.querySelector('#botanicalStudy');sketch.getContext('2d').drawImage(source,0,0)}}
+   clone.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));div.append(clone)}
   return div;
  }
- function go(i,animate=true){
+ function prefetch(i){renderer.keep([CHAPTERS[i],CHAPTERS[i+1],CHAPTERS[i-1]])}
+ function finishChapter(i,vertices){
+  current=i;setText(i);setArtwork(i,vertices);setHash(i);busy=false;controls();
+  status.textContent=CHAPTERS[i].name+', chapter '+(i+1)+' of '+total;
+  setTimeout(()=>{if(current===i&&!busy)prefetch(i)},120);
+ }
+ async function go(i,animate=true){
   i=Number(i);if(!Number.isInteger(i)||i<0||i>=total||i===current||busy)return;
-  const from=current,forward=i>from,old=CHAPTERS[from];current=i;
-  if(!animate||reduce){setArtwork(i);setText(i);controls();setHash(i);status.textContent=CHAPTERS[i].name+', chapter '+(i+1)+' of '+total;return}
-  busy=true;controls();
+  busy=true;controls();book.dataset.turnState='preparing';
+  // No geometry construction, texture upload, or canvas readback occurs during the turn.
+  let vertices;
+  try{vertices=await renderer.prepare(CHAPTERS[i])}catch(error){console.error(error);busy=false;controls();book.dataset.turnState='idle';status.textContent='Could not prepare the flower. Please try again.';return}
+  if(!animate||reduce){finishChapter(i,vertices);book.dataset.turnState='idle';return}
+  const from=current,forward=i>from,old=CHAPTERS[from],mobile=matchMedia('(max-width: 720px)').matches;
+  renderer.setTurning(true);
+  const frame=renderer.snapshot(),oldPaper=$('leftPage').querySelector('.paper-content');
   const sheet=document.createElement('div');sheet.className='turn-leaf '+(forward?'forward':'backward');sheet.setAttribute('aria-hidden','true');
-  const mobile=window.matchMedia('(max-width: 720px)').matches;
-  const oldPaper=$('leftPage').querySelector('.paper-content');
-  const oldArt=renderer.snapshot();
-  if(forward||mobile){
-   sheet.append(makeArtFace('front',oldArt,old));const back=makePaperFace('back',null);sheet.append(back);
-  }else{
-   sheet.append(makePaperFace('front',oldPaper));sheet.append(makeArtFace('back',oldArt,CHAPTERS[i]));
-  }
+  if(forward||mobile){sheet.append(makeArtFace('front',frame,old),makePaperFace('back',oldPaper,i))}
+  else{sheet.append(makePaperFace('front',oldPaper),makeArtFace('back',null,CHAPTERS[i]))}
   book.append(sheet);
-  setArtwork(i);setHash(i);
-  let swapped=false;
-  const swap=()=>{if(swapped)return;swapped=true;setText(i);
-   if(forward&&!mobile){const back=sheet.querySelector('.back');const content=$('leftPage').querySelector('.paper-content').cloneNode(true);content.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));back.append(content)}
-   if(!forward&&!mobile){const img=sheet.querySelector('.back img');if(img)img.src=renderer.snapshot()}
-   book.classList.add('page-changing');
-  };
-  setTimeout(swap,mobile?245:420);
-  let finished=false;
-  const finish=()=>{if(finished)return;finished=true;swap();sheet.remove();book.classList.remove('page-changing');busy=false;controls();status.textContent=CHAPTERS[i].name+', chapter '+(i+1)+' of '+total};
-  sheet.addEventListener('animationend',finish,{once:true});setTimeout(finish,1100);
+  // Warm the compositor on two frames, then animate transform only.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   const started=performance.now();let last=started,worst=0,frames=0,finished=false;
+   const deadline=mobile?720:780;
+   function measure(now){if(finished)return;worst=Math.max(worst,now-last);last=now;frames++;requestAnimationFrame(measure)}
+   book.dataset.turnState='turning';book.classList.add('turning');if(!forward&&!mobile)book.classList.add('turning-back');sheet.classList.add('animate');
+   requestAnimationFrame(measure);
+   const finish=()=>{
+    if(finished)return;finished=true;
+    book.dataset.lastTurnMs=String(Math.round(performance.now()-started));book.dataset.turnFrames=String(frames);book.dataset.worstFrameMs=String(Math.round(worst));
+    book.classList.remove('turning','turning-back');sheet.remove();renderer.setTurning(false);
+    finishChapter(i,vertices);book.dataset.turnState='idle';
+   };
+   sheet.addEventListener('animationend',finish,{once:true});setTimeout(finish,deadline+160);
+  }));
  }
  for(let i=0;i<total;i++){
   const c=CHAPTERS[i],b=document.createElement('button');b.className='progress-dot';b.type='button';b.title=c.name;b.setAttribute('aria-label','Go to '+c.name);b.addEventListener('click',()=>go(i));progress.append(b);
@@ -74,8 +89,8 @@
  indexToggle.addEventListener('click',()=>setIndex(indexPanel.hidden));indexClose.addEventListener('click',()=>setIndex(false));
  document.addEventListener('pointerdown',e=>{if(!indexPanel.hidden&&!indexPanel.contains(e.target)&&!indexToggle.contains(e.target))setIndex(false,false)});
  prev.addEventListener('click',()=>go(current-1));next.addEventListener('click',()=>go(current+1));corner.addEventListener('click',()=>go(current+1));
- $('replay').addEventListener('click',()=>{if(paused)setPaused(false);renderer.replay();status.textContent='Replaying '+CHAPTERS[current].name+' bloom'});
- function setPaused(p){paused=p;renderer.setPause(p);$('pause').setAttribute('aria-pressed',String(p));$('pause').innerHTML=p?'<span aria-hidden="true">▷</span> Resume':'<span aria-hidden="true">Ⅱ</span> Pause';$('modeLabel').textContent=p?'STILL STUDY':'LIVE STUDY'}
+ $('replay').addEventListener('click',()=>{if(busy)return;if(paused)setPaused(false);renderer.replay();status.textContent='Replaying '+CHAPTERS[current].name+' bloom'});
+ function setPaused(p){if(busy)return;paused=p;renderer.setPause(p);$('pause').setAttribute('aria-pressed',String(p));$('pause').innerHTML=p?'<span aria-hidden="true">▷</span> Resume':'<span aria-hidden="true">Ⅱ</span> Pause';$('modeLabel').textContent=p?'STILL STUDY':'LIVE STUDY'}
  $('pause').addEventListener('click',()=>setPaused(!paused));
  $('glyphMode').addEventListener('click',()=>{glyph=!glyph;renderer.setGlyph(glyph);$('glyphMode').setAttribute('aria-pressed',String(glyph))});
  document.addEventListener('keydown',e=>{
@@ -92,6 +107,7 @@
  book.addEventListener('touchcancel',()=>touch=null,{passive:true});
  document.querySelector('.brand').addEventListener('click',e=>{e.preventDefault();go(0)});
  let initial=CHAPTERS.findIndex(c=>slug(c)===location.hash.slice(1).toLowerCase());current=initial>=0?initial:0;
- setText(current);setArtwork(current);controls();
+ setText(current);busy=true;controls();book.dataset.turnState='preparing';
+ renderer.prepare(CHAPTERS[current]).then(vertices=>{finishChapter(current,vertices);book.dataset.turnState='idle'}).catch(error=>{console.error(error);busy=false;controls();$('fallback').hidden=false});
  window.addEventListener('hashchange',()=>{const i=CHAPTERS.findIndex(c=>slug(c)===location.hash.slice(1).toLowerCase());if(i>=0)go(i,false)});
 })();

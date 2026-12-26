@@ -5,11 +5,11 @@ const vm=require('node:vm');
 const root=path.join(__dirname,'..');
 const chapterSource=fs.readFileSync(path.join(root,'chapters.js'),'utf8')+'\nCHAPTERS;';
 const chapters=vm.runInNewContext(chapterSource);
-const source=fs.readFileSync(path.join(root,'renderer.js'),'utf8').replace('window.BotanicalRenderer=BotanicalRenderer;','window.build=build;');
+const source=fs.readFileSync(path.join(root,'geometry.js'),'utf8');
 const context={window:{}};vm.runInNewContext(source,context);
 assert.equal(chapters.length,10);
 for(const c of chapters){
- const a=context.window.build(c);
+ const a=context.BotanicalGeometry.build(c);
  assert.ok(a.length>10000,c.name+' mesh is too small');
  assert.equal(a.length%48,0,c.name+' incomplete triangle');
  assert.ok(a.every(Number.isFinite),c.name+' invalid vertex data');
