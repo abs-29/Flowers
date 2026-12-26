@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#06070a">
-<meta name="description" content="Herbarium of Light — Vol. VIII Cinematic Reference Artwork & 3D WebGL Living Atlas of botanical, aquatic, deep-sea, nocturnal, and mythic sculptures inside a realistic 3D curved hardcover book.">
+<meta name="description" content="Herbarium of Light — Vol. IX Procedural Particle Sculpture & 3D WebGL Living Atlas of botanical, aquatic, deep-sea, nocturnal, and mythic sculptures inside a realistic 3D curved hardcover book.">
 <title>Herbarium of Light — Living 3D Botanical & Midnight Atlas</title>
-<link rel="stylesheet" href="./styles.css?v=12">
+<link rel="stylesheet" href="./styles.css?v=13">
 </head>
 <body>
 <div class="ambient-aura" aria-hidden="true"></div>
@@ -15,7 +15,7 @@
   <a href="#" class="brand" aria-label="Herbarium of Light, first plate">
     <span class="brand-seal" aria-hidden="true">✳</span>
     <span class="brand-wordmark">HERBARIUM<span class="brand-light"> OF LIGHT</span></span>
-    <span class="brand-edition" aria-hidden="true">VOL. VIII</span>
+    <span class="brand-edition" aria-hidden="true">VOL. IX</span>
   </a>
   <div class="masthead-actions">
     <button class="pill-btn" id="autoTour" type="button" aria-pressed="false" title="Toggle hands-free gallery tour">
@@ -84,7 +84,7 @@
         <div class="art-stage" id="artStage" tabindex="0" aria-label="Interactive animated artwork. Use arrow keys to pan; plus or minus to zoom.">
           <canvas id="backdrop" aria-hidden="true"></canvas>
           <canvas id="introPreview" aria-hidden="true" hidden></canvas>
-          <div class="preparing" id="preparing" role="status" hidden>Preparing pixel lattice…</div>
+          <div class="preparing" id="preparing" role="status" hidden>Constructing 3D geometry…</div>
           <canvas id="flowerCanvas" role="img" aria-label="A mathematically sculpted 3D artwork blooming with light."></canvas>
           <canvas id="atmosphere" aria-hidden="true"></canvas>
           <div class="fallback" id="fallback" hidden>This browser does not support WebGL or Canvas. Please open the book in a modern browser.</div>
@@ -147,7 +147,7 @@
       <span aria-hidden="true">Ⅱ</span> Pause
     </button>
     <div class="mode-switch" role="group" aria-label="Visual shader mode">
-      <button class="mode-btn active" data-mode="4" type="button" aria-pressed="true">Pixel Build</button>
+      <button class="mode-btn active" data-mode="4" type="button" aria-pressed="true">Particle Sculpture</button>
       <button class="mode-btn" data-mode="3" type="button" aria-pressed="false">3D Bloom</button>
       <button class="mode-btn" data-mode="1" type="button" aria-pressed="false">ASCII</button>
       <button class="mode-btn" data-mode="0" type="button" aria-pressed="false">Velvet</button>
@@ -178,15 +178,13 @@
 
 <div id="screenReaderStatus" class="sr-only" role="status" aria-live="polite"></div>
 
-<script src="./chapters.js?v=12"></script>
-<script src="./geometry.js?v=12"></script>
-<script src="./formation.js?v=12"></script>
-<script src="./formation-cache.js?v=12"></script>
-<script src="./cinematic.js?v=12"></script>
-<script src="./renderer.js?v=12"></script>
-<script src="./study.js?v=12"></script>
-<script src="./pageflip.js?v=12"></script>
-<script src="./preview.js?v=12"></script>
-<script src="./app.js?v=12"></script>
+<script src="./chapters.js?v=13"></script>
+<script src="./geometry.js?v=13"></script>
+<script src="./sculpture.js?v=13"></script>
+<script src="./renderer.js?v=13"></script>
+<script src="./study.js?v=13"></script>
+<script src="./pageflip.js?v=13"></script>
+<script src="./preview.js?v=13"></script>
+<script src="./app.js?v=13"></script>
 </body>
 </html>

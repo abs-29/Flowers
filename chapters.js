@@ -8,28 +8,20 @@ const CHAPTERS = [
     category: 'BOTANICAL',
     latin: 'Rosa × hybrida',
     line: 'Some things unfold slowly.',
-    description: 'Seven sculpted velvet rosettes emerge from translucent neon-lace outlines inside pleated crimson linen and satin ribbon, glowing warmly at their recessed heart while silk energy threads orbit the blooms.',
-    geometry: 'Concentric curved petal shells',
-    motion: 'Lace-to-velvet unfurl · Silk threads',
+    description: 'A single, many-layered rose forms from luminous points. Curved petal shells grow outward from the heart, while the stem and two veined leaves develop separately.',
+    geometry: 'Seven concentric petal shells · Bézier stem',
+    motion: 'Stem growth · Petal unfurl · Living filaments',
     formula: 'θ = n · 137.508°  ·  r = sin(½πu)',
     accent: '#ff7fa3',
     night: '#1d0813',
     aura: 'rgba(224, 52, 108, 0.22)',
     coreColor: [1.0, 0.38, 0.54],
-    palette: [[.105,.006,.018],[.60,.035,.10],[.91,.31,.38]],
+    palette: [[.20,.009,.040],[.83,.045,.22],[1.0,.45,.67]],
     type: 'rose',
     effectId: 0,
     atmosphere: 'rose_threads',
-    wrapStyle: 'crimson',
-    heads: [
-      [0.02, 0.66, 0.52, 0.96, -0.10, 0.04],
-      [-0.76, 1.24, 0.08, 0.78, -0.09, -0.26],
-      [0.54, 1.48, -0.15, 0.80, 0.11, 0.20],
-      [1.06, 0.30, 0.04, 0.62, 0.30, 0.24],
-      [-1.08, 0.16, 0.08, 0.63, -0.22, -0.32],
-      [0.68, -0.44, 0.42, 0.54, 0.08, 0.34, [[0.34, 0.14, 0.14], [0.88, 0.54, 0.44], [1.0, 0.90, 0.76]]],
-      [-0.48, -0.52, 0.39, 0.55, -0.13, -0.20, [[0.34, 0.10, 0.17], [0.94, 0.46, 0.52], [1.0, 0.84, 0.82]]]
-    ],
+    wrapStyle: 'none',
+    heads: [[0.02, 0.77, 0.24, 1.50, -0.32, 0.11]],
     seed: 83
   },
   {
@@ -51,13 +43,7 @@ const CHAPTERS = [
     effectId: 1,
     atmosphere: 'spider_water',
     wrapStyle: 'none',
-    heads: [
-      [0.02, 0.78, 0.24, 1.12, -0.14, 0.04],
-      [-0.96, 0.22, -0.10, 0.76, 0.12, -0.26],
-      [0.98, 0.16, -0.12, 0.74, -0.10, 0.28],
-      [-0.46, -0.28, 0.30, 0.58, 0.08, -0.18],
-      [0.54, -0.34, 0.28, 0.56, -0.08, 0.20]
-    ],
+    heads: [[0.02, 0.67, 0.24, 1.45, -0.30, 0.04]],
     seed: 202
   },
   {
@@ -102,9 +88,9 @@ const CHAPTERS = [
     atmosphere: 'moonflower_halo',
     wrapStyle: 'none',
     heads: [
-      [-.20, .51, .28, 1.16, -.08, -.12],
-      [-0.86, -0.22, 0.08, 0.60, 0.22, -0.32],
-      [0.88, -0.12, 0.06, 0.56, -0.22, 0.30]
+      [0, .50, .20, 1.52, -.04, -.05],
+      [-1.30, -0.70, 0.05, 0.39, 0.14, -0.30],
+      [1.22, -0.50, 0.07, 0.37, -0.20, 0.23]
     ],
     seed: 404
   },

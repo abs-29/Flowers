@@ -42,7 +42,7 @@
   const modeBtns = [...document.querySelectorAll('.mode-btn')];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isMobile = () => matchMedia('(max-width: 780px)').matches;
-  const BLOOM_SPAN = FormationData.DURATION;
+  const BLOOM_SPAN = SculptureData.DURATION;
 
   const renderer = new BotanicalRenderer(
     $('flowerCanvas'),
@@ -56,35 +56,18 @@
   let current = 0;
   let busy = false;
   let paused = false;
-  let mode = 4; /* Cinematic reference; 3D studies remain available */
-  flipper.cinematic=true;flipper.photoMode=mode;
+  let mode = 4; /* Procedural particle sculpture by default */
+  flipper.geometryPreviews=new Map();
   let autoTour = false;
   let tourTimer = null;
   let scrubbing = false;
   let peelState = null;
   let previewToken=0, activePointer=false, hoverIntent=false, tourDeadline=0, previewJob=false;
   const previews=new Map();
-  const cinematicCopy=[
-    ['Velvet crimson roses, satin ribbon and intricate folds caught in a soft, directional studio light.','Petal breathing · Satin movement'],
-    ['A scarlet spider lily with translucent filaments and dew, reflected in rippling midnight water.','Wind-bent filaments · Water ripples'],
-    ['Gold and pearl-silver koi turn through teal water, shimmering scales and finely ribbed veil tails.','Curved swimming · Caustic light'],
-    ['A delicate, luminous trumpet opens toward the moon, revealing fine translucent veins and a warm inner glow.','Petal opening · Moonlit breath'],
-    ['A crystalline blue jellyfish descends through the deep, with translucent magenta tentacles and drifting plankton.','Bell pulse · Tentacle drift'],
-    ['Copper and scarlet feather layers surround a luminous firebird, suspended amid drifting embers.','Feather flex · Ember ascent'],
-    ['Moonlight washes a diagonal cherry branch, delicate pink blossoms, dark bark and drifting petals.','Breeze-driven blossoms · Falling petals'],
-    ['Purple florets, natural stems and a woven linen tie form a finely detailed botanical still life.','Stem sway · Floret movement'],
-    ['A vivid blue Morpho rests on a rain-dotted leaf, with detailed wing veins and iridescent color.','Wing flex · Iridescent shimmer'],
-    ['Pink lotus blossoms and round wet lily pads hover over a teal koi pond, lit by moving reflections.','Water caustics · Lotus breath']
-  ];
-  function referenceThumb(i){
-    const item=indexList.children[i]?.querySelector('.index-thumb');
-    if(item){item.style.backgroundImage='url("'+CinematicPlates.url(CHAPTERS[i].id)+'")';item.classList.add('ready');}
-  }
   function modePresentation(){
-    const isPhoto=mode!==3;
-    book.classList.toggle('cinematic-mode',isPhoto);
-    document.querySelector('.plate-hint').textContent=isPhoto?'Drag to pan · Turn at edge':'Drag to orbit · Turn at edge';
-    $('artStage').setAttribute('aria-label',isPhoto?'Pixel-by-pixel animated construction. Arrow keys pan; plus and minus zoom.':'Interactive 3D sculpture. Arrow keys orbit; plus and minus zoom.');
+    book.classList.remove('cinematic-mode');
+    document.querySelector('.plate-hint').textContent='Drag to orbit · Turn at edge';
+    $('artStage').setAttribute('aria-label','Live procedural 3D particle sculpture. Arrow keys orbit; plus and minus zoom.');
   }
   const idle=(fn)=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:400}):setTimeout(fn,40);
   const reduceQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -93,27 +76,27 @@
     if(!previews.has(c.id))previews.set(c.id,makeGeometryPreview(c,vertices));
     const cv=previews.get(c.id);
     const thumb=indexList.children[i]?.querySelector('.index-thumb');
-    if(thumb)referenceThumb(i);
+    if(thumb){thumb.style.backgroundImage='url("'+cv.toDataURL('image/webp')+'")';thumb.classList.add('ready');}
+    flipper.geometryPreviews.set(c.id,cv);
     return cv;
   };
   function showPreview(i,vertices){
-    const p=$('introPreview');if(mode!==3){p.hidden=true;referenceThumb(i);return;}
-    const cv=thumbFor(i,vertices);
-    p.width=cv.width;p.height=cv.height;p.getContext('2d').drawImage(cv,0,0);p.hidden=false;
-    p.style.opacity='.30';
+    // Never display a silhouette or bitmap on the artwork before construction.
+    $('introPreview').hidden=true;
+    idle(()=>thumbFor(i,vertices));
   }
   function cacheCurrent(){
     if(busy||renderer.turning||!renderer.ch||renderer.ch.id!==CHAPTERS[current].id)return;
     if(renderer.captureFullPlate(snapCanvas,current)){
       flipper.cachePlateSnapshot(CHAPTERS[current].id,snapCanvas);
       const thumb=indexList.children[current]?.querySelector('.index-thumb');
-      if(thumb)referenceThumb(current);
+      if(thumb){thumb.style.backgroundImage='url("'+snapCanvas.toDataURL('image/webp')+'")';thumb.classList.add('ready');}
     }
   }
   renderer.onMatureFrame=()=>idle(cacheCurrent);
   async function populateIndex(){
     if(previewJob)return;previewJob=true;
-    try{for(let i=0;i<total;i++){referenceThumb(i);CinematicPlates.load(CHAPTERS[i].id).catch(()=>{});}}
+    try{for(let i=0;i<total;i++){if(!previews.has(CHAPTERS[i].id)){const m=await renderer.prepare(CHAPTERS[i]);thumbFor(i,m);}}}
     finally{previewJob=false;}
   }
 
@@ -135,7 +118,7 @@
     flowerNameEl.textContent = c.name;
     flowerNameEl.classList.toggle('long-title', c.name.length > 14);
     epigraphEl.textContent = c.line;
-    const detail=mode!==3?cinematicCopy[i]:[c.description,c.motion];
+    const detail=[c.description,c.motion];
     descEl.textContent = detail[0];
     formulaEl.textContent = c.formula;
     geometryEl.textContent = c.geometry;
@@ -147,7 +130,7 @@
     $('notesGeometry').textContent=c.geometry;
     $('notesMotion').textContent=detail[1];
     sketchStudy($('notesStudy'),c);
-    renderer.canvas.setAttribute('aria-label',mode!==3?`Particle-by-particle construction of ${c.name}. ${detail[0]}`:`Animated 3D procedural ${c.name} sculpture. ${detail[0]}`);
+    renderer.canvas.setAttribute('aria-label',`Animated 3D procedural ${c.name} sculpture. ${detail[0]}`);
     $('rightPage').setAttribute('aria-label',`${c.name} — ${c.category} living plate`);modePresentation();
   }
 
@@ -172,7 +155,7 @@
     timelineThumb.style.left = (pct * 100).toFixed(1) + '%';
     timelineTrack.setAttribute('aria-valuenow', String(Math.round(pct * 100)));
     $('elapsed').textContent='0:'+String(Math.floor(Math.min(t,BLOOM_SPAN))).padStart(2,'0')+' / 0:'+String(Math.floor(BLOOM_SPAN)).padStart(2,'0');
-    const preview=$('introPreview');if(mode!==3||t>.9){preview.hidden=true;}else {preview.hidden=false;preview.style.opacity=String(.30*(1-Math.min(1,t/.9)));}
+    $('introPreview').hidden=true;
 
     let label = paused ? 'STILL STUDY' : 'ALIVE';
     if(mode!==3){if(t<1.25)label='PARTICLES';else if(t<3.05)label='STRUCTURE';else if(t<6.35)label='ASSEMBLY';else if(t<BLOOM_SPAN)label='DETAIL';}
@@ -207,7 +190,7 @@
 
   function prefetchNeighbors(i) {
     renderer.keep([CHAPTERS[i], CHAPTERS[i + 1], CHAPTERS[i - 1]]);
-    idle(()=>{for(const j of [i-1,i+1])if(CHAPTERS[j]){flipper.getPaperCanvas(CHAPTERS[j],j,total);renderer.prepare(CHAPTERS[j]).then(v=>{if(mode!==3)referenceThumb(j);else thumbFor(j,v);}).catch(()=>{});}});
+    idle(()=>{for(const j of [i-1,i+1])if(CHAPTERS[j]){flipper.getPaperCanvas(CHAPTERS[j],j,total);renderer.prepare(CHAPTERS[j]).then(v=>{thumbFor(j,v);}).catch(()=>{});}});
   }
 
   function scheduleTour() {
@@ -524,7 +507,7 @@
       setIndex(false, true);
       go(i);
     });
-    indexList.append(item);referenceThumb(i);
+    indexList.append(item);
   }
 
   /* ==================== CONTROLS, MODES & TIMELINE SCRUBBER ==================== */
@@ -557,14 +540,10 @@
   async function setShaderMode(newMode) {
     const requested=Number(newMode),request=++styleRequest,chapter=CHAPTERS[current];
     if(busy||requested===mode)return;
-    if(requested!==3){
-      try{const key=CinematicPlates.variantKey(chapter.id,requested),img=await CinematicPlates.load(key);await FormationCache.prepare(key,img);}
-      catch(err){console.warn('Style formation preparation failed',err);return;}
-    }
     if(request!==styleRequest||busy||chapter!==CHAPTERS[current])return;
     if(autoTour)setAutoTour(false);
     if(paused)setPaused(false);
-    mode=requested;flipper.cinematic=mode!==3;flipper.photoMode=mode;
+    mode=requested;
     flipper.plateCache.clear();renderer.mode=mode;renderer.replay();
     setText(current);syncTimeline(renderer.time);
     modeBtns.forEach(btn=>{const active=Number(btn.dataset.mode)===mode;btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active));});

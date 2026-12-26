@@ -451,6 +451,119 @@ void main() {
 }
 `;
 
+/* Point engine reuses every 3D deformation above, then moves each surface
+   sample on its own curved flight path. No image, alpha mask or photo quad. */
+const pointVertexSource = vertexSource
+ .replace('attribute vec2 aInfo;',`attribute vec2 aInfo;
+attribute vec4 aParticle; // seed, launch, landing, UV curve flag
+uniform float uPixel;
+uniform float uPointPass;
+uniform float uMode;
+varying vec4 vParticle;`)
+ .replace('float age = uTime - aInfo.x;', 'float age = max(0.011, uTime - aInfo.x);')
+ .replace('vec3 view = spinYX(p, uYaw, uPitch);', `
+  float seed=aParticle.x, launch=aParticle.y, land=aParticle.z;
+  float progress=clamp((uTime-launch)/max(.07,land-launch),0.0,1.0);
+  float settle=progress*progress*(3.0-2.0*progress);
+  float remain=1.0-settle;
+  float angle=seed*51.679+aPos.x*3.5+aInfo.x*2.16;
+  float radius=.36+.87*fract(seed*171.617);
+  float turn=angle+remain*(2.4+fract(seed*127.33)*2.0);
+  vec3 offset=vec3(cos(turn)*radius, sin(turn*1.13)*radius*.70,
+                    sin(turn)*radius*.92);
+  if(kind>.5&&kind<1.5){offset.x*=.36;offset.z*=.45;offset.y-=.36;}
+  if(kind>6.5&&kind<7.5){offset*=.63;offset.y-=.30;}
+  if(kind>4.5&&kind<5.5){offset*=.74;}
+  p+=remain*offset+sin(progress*3.14159265)*vec3(.13*sin(angle),.18*cos(angle),.15);
+  float visible=smoothstep(launch-.035,launch+.25,uTime);
+  float flown=1.0-smoothstep(.76,1.0,progress);
+  if(visible<.002){gl_Position=vec4(3.0,3.0,3.0,1.0);gl_PointSize=0.0;vParticle=vec4(0.0);return;}
+  vec3 view = spinYX(p, uYaw, uPitch);`)
+ .replace('vNormal = normal;',`
+  float size = mix(1.20,1.82,fract(seed*31.17));
+  size *= mix(.88,1.12,aParticle.w);
+  if(kind>6.5&&kind<8.5)size*=.86;
+  if(uMode>0.5&&uMode<1.5)size=3.8;
+  if(uPointPass>.5)size*=3.6;
+  gl_PointSize=clamp(size*uPixel*projection,1.0,11.0);
+  vParticle=vec4(visible,flown,aParticle.w,seed);
+  vNormal = normal;`);
+
+const pointFragmentSource=`
+precision mediump float;
+uniform float uTime,uMode,uEffect,uPointPass;
+uniform vec3 uCoreColor;
+uniform sampler2D uGlyphTex;
+varying vec3 vColor,vNormal,vWorld;
+varying vec2 vUv;
+varying float vKind,vLight,vAge;
+varying vec4 vParticle;
+void main(){
+ if(vParticle.x<.005)discard;
+ vec2 q=gl_PointCoord*2.0-1.0;
+ float rr=dot(q,q);
+ bool ascii=(uMode>.5&&uMode<1.5);
+ if(rr>1.0&&!ascii)discard;
+ vec3 n=normalize(vNormal);
+ float facing=abs(n.z), rim=pow(1.0-facing,1.75);
+ float lit=.44+.56*max(0.0,dot(n,normalize(vec3(-.55,.67,.83))));
+ float side=.70+.30*abs(dot(n,normalize(vec3(.3,.4,.85))));
+ float u=clamp(vUv.x,0.0,1.0),v=clamp(vUv.y,0.0,1.0);
+ float edge=pow(abs(v-.5)*2.0,8.0);
+ float vein=pow(.5+.5*cos(v*69.0+sin(u*7.0)*1.8),10.0)*.6;
+ float pulse=.85+.15*sin(uTime*2.0-u*7.0+vWorld.y*2.2);
+ vec3 base=pow(max(vColor,vec3(.001)),vec3(.70));
+ // Dim interiors and brighter tips create visible volumetric layering.
+ vec3 col=base*(.64+.36*lit)*side;
+ if(vKind<.5){
+   col+=base*(rim*.27+vein*.15+edge*.20+pow(u,5.0)*.32);
+   if(uEffect<.5)col=mix(col,vec3(1.0,.39,.61),.20*(.25+u));
+   if(uEffect>2.5&&uEffect<3.5){
+     float ray=pow(.5+.5*cos(v*31.4159),12.0);
+     col=mix(col,vec3(.78,.90,1.),.24+ray*.28);
+     col+=vec3(.55,.66,.43)*pow(1.0-u,4.0)*.22;
+   }
+ }
+ if(vKind>.5&&vKind<1.5){col*=1.10;col+=vec3(.07,.25,.16)*(vein+.3);}
+ if(vKind>4.5&&vKind<5.5){
+   float scale=pow(.5+.5*cos(u*125.0+sin(v*57.0)*1.25),9.0);
+   col+=base*(rim*.3+scale*.35);col*=1.06;
+ }
+ if(vKind>5.5&&vKind<6.5){
+   float rib=pow(.5+.5*cos(v*100.53),7.0);
+   col=mix(vec3(.10,.50,.86),vec3(.42,.88,1.),rib*.48+rim*.34);
+   col=mix(col,vec3(.89,.51,1.),pow(u,13.0)*.78);
+ }
+ if(vKind>6.5&&vKind<8.5)col*=1.16;
+ if(uEffect>4.5&&uEffect<5.5)col+=base*(.24+.15*sin(8.0*u-uTime*3.0))*pulse;
+ if(uEffect>8.5&&vKind<4.5){float thaw=smoothstep(3.2,6.0,uTime);col=mix(mix(vec3(.21,.56,.80),vec3(.76,.96,1.),lit),col,thaw);}
+ float spark=pow(.5+.5*sin(vParticle.w*173.0+uTime*(1.25+vParticle.w)),14.0);
+ col=mix(col,vec3(1.0,.96,.91),spark*.28+vParticle.y*.13);
+ col=clamp(col,0.0,1.0);
+ float curve=vParticle.z;
+ float alpha=mix(.28,.63,curve);
+ if(vKind>5.5&&vKind<6.5)alpha*=mix(.45,.82,rim);
+ if(vKind>6.5&&vKind<7.5)alpha*=.70;
+ if(uMode>1.5&&uMode<2.5){
+   if(curve<.5&&rim<.66&&vParticle.y<.15)discard;
+   alpha*=1.16;
+ }
+ alpha*=vParticle.x*(.66+.34*lit)*pulse;
+ alpha*=mix(1.0,.54,vParticle.y);
+ if(uPointPass>.5){
+    if(curve<.5 && vParticle.w>.29)discard;
+    alpha*=.042*exp(-rr*3.1);
+    gl_FragColor=vec4(col,alpha);
+ }else{
+    if(ascii){float idx=5.0+floor(vParticle.w*10.0);
+       float mark=texture2D(uGlyphTex,(vec2(idx,0.0)+vec2(gl_PointCoord.x,1.0-gl_PointCoord.y))/vec2(16.0,2.0)).r;
+       if(mark<.24)discard;alpha*=mark*.80;
+    }else alpha*=exp(-rr*2.15)*(1.0-smoothstep(.67,1.0,rr));
+    gl_FragColor=vec4(col,alpha);
+ }
+}
+`;
+
 const compileShader = (gl, type, src) => {
   const sh = gl.createShader(type);
   gl.shaderSource(sh, src);
@@ -485,7 +598,7 @@ class BotanicalRenderer {
     this.time = 0;
     this.paused = false;
     this.turning = false;
-    this.mode = 4; /* 4 Reference cinematic; 0 Velvet, 1 ASCII, 2 Lace, 3 3D reveal */
+    this.mode = 4; /* 4 living points; 0 velvet geometry; 1 ASCII points; 2 curves; 3 mesh */
     this.cache = new Map();
     this.vboPool = new Map();
     this.jobs = new Map();
@@ -511,13 +624,13 @@ class BotanicalRenderer {
     this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     try {
-      this.worker = new Worker('./geometry-worker.js?v=12');
+      this.worker = new Worker('./geometry-worker.js?v=13');
       this.worker.onmessage = ({ data }) => {
         const job = this.jobs.get(data.id);
         if (!job) return;
         this.jobs.delete(data.id);
         if (data.error) job.reject(Error(data.error));
-        else job.resolve(data.vertices);
+        else {data.vertices.points=data.points;job.resolve(data.vertices);}
       };
       this.worker.onerror = () => {
         this.worker.terminate();
@@ -665,9 +778,12 @@ class BotanicalRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-    try {
-      this.cinematic = new CinematicRenderer(gl,Object.values(this.attrs),linkProgram);
-    } catch (error) { console.warn('Cinematic shader fallback:',error.message); }
+    this.pointProgram = linkProgram(gl,pointVertexSource,pointFragmentSource);
+    this.pointAttrs={};
+    for(const n of ['aPos','aClosed','aNormal','aColor','aUv','aInfo','aParticle'])this.pointAttrs[n]=gl.getAttribLocation(this.pointProgram,n);
+    this.pointUniforms={};
+    for(const n of ['uTime','uAspect','uYaw','uPitch','uZoom','uFit','uMode','uGlyphTex','uPixel','uEffect','uCoreColor','uPointPass'])this.pointUniforms[n]=gl.getUniformLocation(this.pointProgram,n);
+    this.pointVBO=gl.createBuffer();
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.disable(gl.BLEND);
@@ -696,10 +812,8 @@ class BotanicalRenderer {
   }
 
   prepare(ch) {
-    const photo=CinematicPlates.prepare(ch.id).catch(()=>null);
-    const withPhoto=work=>Promise.all([work,photo]).then(([vertices])=>vertices);
-    if (this.cache.has(ch.id)) { const hit=this.cache.get(ch.id);this.cache.delete(ch.id);this.cache.set(ch.id,hit);return withPhoto(hit); }
-    const compute = () => new Promise((resolve,reject) => setTimeout(() => {try{resolve(BotanicalGeometry.build(ch))}catch(e){reject(e)}}, 0));
+    if (this.cache.has(ch.id)) { const hit=this.cache.get(ch.id);this.cache.delete(ch.id);this.cache.set(ch.id,hit);return hit; }
+    const compute = () => new Promise((resolve,reject) => setTimeout(() => {try{const m=BotanicalGeometry.build(ch);m.points=SculptureData.sample(m,ch);resolve(m)}catch(e){reject(e)}}, 0));
     const work = this.worker
       ? new Promise((resolve, reject) => {
           const id = ++this.jobId;
@@ -722,7 +836,7 @@ class BotanicalRenderer {
         else setTimeout(upload, 25);
       }
     }).catch(() => this.cache.delete(ch.id));
-    return withPhoto(work);
+    return work;
   }
 
   bellVertices(ch, data) {
@@ -868,6 +982,9 @@ class BotanicalRenderer {
     this.moonCanvas = null;this.staticBackdrop=null;this.matureNotified=false;this.cameraDirty=true;
 
     this.buildSprites(ch.accent);
+    this.cloud=vertices.points||SculptureData.sample(vertices,ch);
+    this.pointCount=this.cloud.length/SculptureData.STRIDE;
+    if(this.gl){this.gl.bindBuffer(this.gl.ARRAY_BUFFER,this.pointVBO);this.gl.bufferData(this.gl.ARRAY_BUFFER,this.cloud,this.gl.STATIC_DRAW);}
 
     const r = rng(ch.seed + 61);
     this.particles = [];
@@ -982,6 +1099,7 @@ class BotanicalRenderer {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     gl.useProgram(this.program);
+    for(let i=0;i<gl.getParameter(gl.MAX_VERTEX_ATTRIBS);i++)gl.disableVertexAttribArray(i);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.activeVBO);
     const list = [
       [this.attrs.aPos, 3, 0],
@@ -1021,72 +1139,50 @@ class BotanicalRenderer {
     }else gl.drawArrays(gl.TRIANGLES,0,this.count);
   }
 
-  renderCinematic(){
-    const img=CinematicPlates.get(this.ch.id,this.mode),w=this.canvas.width,h=this.canvas.height;
-    if(!img||w<2||h<2)return false;
-    this.view[0]=lerp(this.view[0],this.pointer[0],.075);
-    this.view[1]=lerp(this.view[1],this.pointer[1],.075);
-    this.dragOrbit[0]=lerp(this.dragOrbit[0],this.targetOrbit[0],.13);
-    this.dragOrbit[1]=lerp(this.dragOrbit[1],this.targetOrbit[1],.13);
-    this.zoom=lerp(this.zoom,this.targetZoom,.13);
-    const pan=[this.dragOrbit[0]*.15+this.view[0]*.009,this.dragOrbit[1]*.16+this.view[1]*.009];
-    const ready=()=>{this.cameraDirty=true;if(!this.turning)this.draw(true);};
-    let ok=false,usingBackdrop=false;
-    if(this.gl&&this.cinematic)ok=this.cinematic.draw(this.ch,w,h,this.time,this.zoom,pan,!this.reduced,this.mode,this.glyphTex,w/Math.max(1,this.canvas.clientWidth),ready);
-    else{
-      const key=CinematicPlates.variantKey(this.ch.id,this.mode),id=img===CinematicPlates.get(this.ch.id,4)?this.ch.id:key;
-      const formation=FormationCache.get(id);
-      const context=this.soft||this.backCtx;usingBackdrop=!this.soft;
-      if(this.gl&&usingBackdrop){this.gl.clearColor(0,0,0,0);this.gl.clear(this.gl.COLOR_BUFFER_BIT|this.gl.DEPTH_BUFFER_BIT);}
-      if(context&&formation)ok=FormationCache.paint2D(context,formation,img,0,0,w,h,this.time,pan,this.zoom,!this.reduced);
-      else if(context){context.clearRect(0,0,w,h);context.fillStyle='#06090c';context.fillRect(0,0,w,h);FormationCache.prepare(id,img).then(ready).catch(console.warn);ok=true;}
+  renderSculpture(){
+    const gl=this.gl,w=this.canvas.width,h=this.canvas.height;
+    if(!this.pointVBO||w<2||h<2)return;
+    this.view[0]=lerp(this.view[0],this.pointer[0],.065);
+    this.view[1]=lerp(this.view[1],this.pointer[1],.065);
+    this.dragOrbit[0]=lerp(this.dragOrbit[0],this.targetOrbit[0],.11);
+    this.dragOrbit[1]=lerp(this.dragOrbit[1],this.targetOrbit[1],.11);
+    this.zoom=lerp(this.zoom,this.targetZoom,.11);
+    const ch=this.ch,type=ch.type,aspect=w/h,px=w/Math.max(1,this.canvas.clientWidth);
+    const fit=type==='koi'?.39:type==='butterfly'?.49:type==='jellyfish'?.48:type==='phoenix'?.402:type==='lotus_koi'?.43:.415;
+    const yaw=(type==='phoenix'?-0.10:0)+this.dragOrbit[0]+this.view[0]*.14+(this.reduced?0:.12*Math.sin(this.time*.41));
+    const pitch=(type==='lotus_koi'?.49:type==='rose'?.06:0)+this.dragOrbit[1]-this.view[1]*.09+(this.reduced?0:.035*Math.sin(this.time*.37));
+    const cc=ch.coreColor||[1,.85,.75],u=this.pointUniforms;
+    gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(this.pointProgram);
+    gl.bindBuffer(gl.ARRAY_BUFFER,this.pointVBO);
+    // Explicit vertex layout; no stale attributes from the mesh or page-turn programs.
+    for(let i=0;i<gl.getParameter(gl.MAX_VERTEX_ATTRIBS);i++)gl.disableVertexAttribArray(i);
+    for(const [name,n,offset] of [['aPos',3,0],['aClosed',3,12],['aNormal',3,24],['aColor',3,36],['aUv',2,48],['aInfo',2,56],['aParticle',4,64]]){
+      const loc=this.pointAttrs[name];if(loc>=0){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,80,offset);}
     }
-    if(!ok)return false;
-    if(!usingBackdrop)this.backCtx?.clearRect(0,0,w,h);
-    this.drawCinematicAir(w,h);
-    return true;
-  }
-
-  drawCinematicAir(w,h){
-    const c=this.overlay,t=this.time;
-    c.clearRect(0,0,w,h);
-    if(this.reduced||t<6.85||!this.particles||this.mode===1||this.mode===2)return;
-    const kind=this.ch.type, scale=Math.min(w,h)/520;
-    if(!['phoenix','sakura','jellyfish','spider_lily','lotus_koi','koi','lavender'].includes(kind))return;
-    c.save();
-    // Sparse species-specific foreground particles, moving independently
-    // of the full detail photograph. Kept deliberately secondary to the art.
-    const n=kind==='phoenix'?24:kind==='jellyfish'?18:kind==='sakura'?12:kind==='spider_lily'?13:8;
-    for(let i=0;i<n;i++){
-      const p=this.particles[i];
-      const up=kind==='phoenix'||kind==='jellyfish';
-      const u=((p.y+(up?-1:1)*t*(.024+p.speed*.65))%1+1)%1;
-      const x=(p.x+.04*Math.sin(t*.8+p.phase+u*4))*w,y=u*h;
-      const a=Math.sin(Math.PI*u)*(.14+.46*p.bright);
-      if(kind==='sakura'){
-        const z=(3.8+p.r*4.3)*scale;
-        c.translate(x,y);c.rotate(t*(.42+p.speed)+p.phase);c.scale(.42+.58*Math.abs(Math.sin(t*.8+p.phase)),1);
-        c.globalAlpha=a*.61;c.fillStyle=i%2?'#dca3ad':'#f0c6c9';
-        c.beginPath();c.moveTo(0,-z);c.bezierCurveTo(z*.86,-z*.55,z*.55,z*.65,0,z);c.bezierCurveTo(-z*.86,z*.12,-z*.64,-z*.58,0,-z);c.fill();
-        c.setTransform(1,0,0,1,0,0);
-      }else if(kind==='phoenix'){
-        const sz=(.55+p.r*.9)*scale;
-        c.globalAlpha=a*.80;c.fillStyle=i%3?'#ff8131':'#ffd18b';c.beginPath();c.ellipse(x,y,sz,sz*1.7,.6,0,TAU);c.fill();
-        if(i%3===0){c.globalAlpha=a*.38;c.strokeStyle='#ff9428';c.lineWidth=sz*.55;c.beginPath();c.moveTo(x,y);c.lineTo(x+sz*1.2,y+sz*5.5);c.stroke();}
-      }else{
-        c.globalAlpha=a*(kind==='jellyfish'?.56:.25);
-        c.fillStyle=kind==='jellyfish'?'#a5effa':kind==='lavender'?'#b6a4f6':'#d9e4cb';
-        c.beginPath();c.arc(x,y,Math.max(.4,p.r*scale),0,TAU);c.fill();
-      }
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.glyphTex);gl.uniform1i(u.uGlyphTex,0);
+    gl.uniform1f(u.uTime,this.time);gl.uniform1f(u.uAspect,aspect);gl.uniform1f(u.uYaw,yaw);gl.uniform1f(u.uPitch,pitch);
+    gl.uniform1f(u.uFit,Math.min(fit,aspect*(type==='phoenix'?.43:.52)));gl.uniform1f(u.uZoom,this.zoom);
+    gl.uniform1f(u.uPixel,px);gl.uniform1f(u.uEffect,ch.effectId||0);gl.uniform1f(u.uMode,this.mode);gl.uniform3f(u.uCoreColor,...cc);
+    gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);
+    const mobile=this.canvas.clientWidth<450;
+    const density=this.mode===1?.24:mobile?.68:1;
+    const count=Math.floor(this.pointCount*density);
+    // Low-energy additive bloom + sharply focused individual dots. All points
+    // persist and move with the live geometry even after formation.
+    if(this.mode!==1&&!mobile&&this.dprScale>.75){
+      gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      gl.uniform1f(u.uPointPass,1);gl.drawArrays(gl.POINTS,0,count);
     }
-    c.restore();
+    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1f(u.uPointPass,0);gl.drawArrays(gl.POINTS,0,count);
+    gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);
   }
 
   draw(force = false) {
     if (!this.data || !this.ch || (this.turning && !force)) return;
-    if(this.mode!==3&&this.renderCinematic())return;
     this.drawBackdrop();
-    if (this.gl) this.renderWebGL();
+    if(this.gl){if(this.mode===0||this.mode===3)this.renderWebGL();else this.renderSculpture();}
     else if (this.soft) this.drawSoft();
     this.drawAir();
   }
@@ -1209,7 +1305,7 @@ class BotanicalRenderer {
     }
 
     /* Moonflower: Centered Cratered Full Moon right behind the Pearlescent Blossom (video @ 02:05!) */
-    if (kind === 'moonflower_halo') {
+    if (kind === 'moonflower_halo' && this.mode===3) {
       this.ensureMoon(w, h, true);
       const rise = Math.min(1, t / 1.5);
       const ease = rise * rise * (3 - 2 * rise);
@@ -1314,7 +1410,7 @@ class BotanicalRenderer {
     }
 
     /* Rose Back Silk Strands */
-    if (kind === 'rose_threads') this.drawSilkStrands(c, w, h, t, false);
+    if (kind === 'rose_threads' && this.mode===3) this.drawSilkStrands(c, w, h, t, false);
 
     /* Lotus Concentric Moonlit Water Ripples */
     if (kind === 'lotus_frost') {
@@ -1347,7 +1443,7 @@ class BotanicalRenderer {
 
     c.globalCompositeOperation = 'screen';
 
-    if (kind === 'rose_threads') this.drawSilkStrands(c, w, h, t, true);
+    if (kind === 'rose_threads' && this.mode===3) this.drawSilkStrands(c, w, h, t, true);
 
     /* Rising Embers (Phoenix / Rose) or Ambient Plankton / Dust / Lavender Mist */
     const count = kind==='phoenix_embers'?58:kind==='abyss_plankton'?46:kind==='lavender_vortex'?28:kind==='rose_threads'?17:kind==='sakura_moon'?12:kind==='koi_pond'?20:24;
@@ -1430,37 +1526,36 @@ class BotanicalRenderer {
     c.globalAlpha = 1;
   }
 
-  drawSoft() {
-    const c = this.soft, w = this.canvas.width, h = this.canvas.height, t = this.time, d = this.data;
-    if (w < 2 || h < 2) return;
-    const aspect = w / h, fit = Math.min(0.352, aspect * 0.465) * this.zoom;
-    const yaw = 0.12 * Math.sin(t * 0.42) + this.dragOrbit[0];
-    const pitch = 0.025 * Math.sin(t * 0.34) + this.dragOrbit[1];
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const items = [];
-    for (const i of this.samples) {
-      let g = clamp((t - d[i + 14]) / 1.45);
-      if (g <= 0.005) continue;
-      g = g * g * (3 - 2 * g);
-      const x = d[i], y = d[i + 1], z = d[i + 2];
-      const X = cy * x + sy * z, Z0 = -sy * x + cy * z;
-      const Y = cp * y - sp * Z0, Z = sp * y + cp * Z0;
-      const proj = 6.9 / (6.9 - Z);
-      const sx = w * 0.5 + (X * fit * proj / aspect) * w * 0.5;
-      const yy = h * 0.5 - (Y + 0.10) * fit * proj * h * 0.5;
-      if (sx < 0 || sx > w || yy < 0 || yy > h) continue;
-      const light = 0.60 + 0.65 * Math.abs(d[i + 6] * -0.36 + d[i + 7] * 0.59 + d[i + 8] * 0.71);
-      items.push([sx, yy, Z, light, i]);
+  drawSoft(){
+    const c=this.soft,w=this.canvas.width,h=this.canvas.height,t=this.time,d=this.cloud;
+    if(!d||w<2||h<2)return;
+    const asp=w/h,fit=Math.min(.415,asp*.52)*this.zoom;
+    const yaw=.12*Math.sin(t*.41)+this.dragOrbit[0],pitch=this.dragOrbit[1];
+    const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+    const step=Math.max(1,Math.ceil(this.pointCount/15000))*20;
+    c.clearRect(0,0,w,h);c.globalCompositeOperation='lighter';
+    for(let i=0;i<d.length;i+=step){
+      if(t<d[i+17])continue;
+      const q=clamp((t-d[i+17])/Math.max(.07,d[i+18]-d[i+17]),0,1),g=q*q*(3-2*q),rem=1-g;
+      let x=d[i],y=d[i+1],z=d[i+2],kind=d[i+15],u=d[i+12],seed=d[i+16];
+      if(kind===5){const a=d[i+4]+t*.58,z0=z+Math.sin(u*6.2-t*3.7+d[i+4]*2)*.17*u*u;
+        if(this.ch.type==='koi'){const X=d[i+3]*Math.cos(a)-x*Math.sin(a)-z0*Math.cos(a);y=d[i+3]*Math.sin(a)+x*Math.cos(a)-z0*Math.sin(a);z=d[i+1];x=X;}
+        else {const X=d[i+3]*Math.cos(a)-x*Math.sin(a)-z0*Math.cos(a);z=d[i+3]*Math.sin(a)+x*Math.cos(a)-z0*Math.sin(a);x=X;y+=d[i+5];}
+      }else if(kind===7){x+=Math.sin(t*2.25-u*6.8+z*3)*.23*u;z+=Math.cos(t*1.9-u*4.2+x*3)*.18*u;}
+      else if(kind===9){const f=.24*Math.sin(t*2.2-Math.abs(x)*.72);z+=Math.abs(x)*Math.sin(f);x*=Math.cos(f);}
+      else {const b=smoothstepJS(0,2.0,t-d[i+14]);x=lerp(d[i+3],x,b);y=lerp(d[i+4],y,b);z=lerp(d[i+5],z,b);}
+      const a=seed*51.679+x*3.5+d[i+14]*2.16+rem*3.4,r=.36+.87*((seed*171.617)%1);
+      x+=Math.cos(a)*r*rem;y+=Math.sin(a*1.13)*r*rem*.7;z+=Math.sin(a)*r*rem*.92;
+      const X=cy*x+sy*z,Z0=-sy*x+cy*z,Y=cp*y-sp*Z0,Z=sp*y+cp*Z0,pr=6.9/(6.9-Z);
+      const xx=w*.5+X*fit*pr*h*.5,yy=h*.5-(Y+.10)*fit*pr*h*.5;
+      if(xx<0||xx>w||yy<0||yy>h)continue;
+      const rgb=[d[i+9],d[i+10],d[i+11]].map(v=>Math.round(Math.pow(clamp(v,0,1),.7)*255));
+      c.fillStyle='rgba('+rgb.join(',')+','+(d[i+19]>.5?.60:.37)+')';
+      const sz=Math.max(.8,w/520)*(d[i+19]>.5?1.35:1.05);
+      if(this.mode===1){c.font='5px monospace';c.fillText('·+*x'[(i/20)%4],xx,yy);}
+      else c.fillRect(xx,yy,sz,sz);
     }
-    items.sort((a, b) => a[2] - b[2]);
-    c.clearRect(0, 0, w, h);
-    const chars = '·:+*ox%#W@';
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `${Math.max(4, h / 135)}px monospace`;
-    for (const [x, y, , l, i] of items) {
-      c.fillStyle = `rgb(${Math.round(clamp(Math.pow(d[i + 9] * l, 0.76)) * 255)},${Math.round(clamp(Math.pow(d[i + 10] * l, 0.76)) * 255)},${Math.round(clamp(Math.pow(d[i + 11] * l, 0.76)) * 255)})`;
-      c.fillText(chars[(i / 16 | 0) % chars.length], x, y);
-    }
+    c.globalCompositeOperation='source-over';
   }
 
   captureFullPlate(targetCanvas, plateIndex) {
@@ -1478,8 +1573,7 @@ class BotanicalRenderer {
     const sy = h / Math.max(1, rr.height);
 
     try {
-      if(this.mode!==3){if(!this.renderCinematic()&&this.gl)this.renderWebGL();}
-      else if (this.gl) this.renderWebGL();
+      this.draw(true);
       const ctx = targetCanvas.getContext('2d');
       ctx.clearRect(0, 0, w, h);
 

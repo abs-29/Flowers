@@ -478,9 +478,10 @@ class BookPageFlip {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(chapter.latin, w * 0.5, h * 0.5);
-    const ref=this.cinematic&&window.CinematicPlates?.get(chapter.id,this.photoMode);
-    if(ref){
-      CinematicPlates.paint(ctx,ref,16,30,w-32,h-91);
+    const preview=this.geometryPreviews?.get(chapter.id);
+    if(preview){
+      const size=Math.min(w-36,h-110),ph=size*preview.height/preview.width;
+      ctx.drawImage(preview,(w-size)*.5,(h-ph)*.44,size,ph);
       ctx.fillStyle='rgba(232,214,202,.88)';ctx.font='italic 14px Georgia, serif';ctx.textAlign='left';
       ctx.fillText(chapter.latin,27,h-24);
     }
