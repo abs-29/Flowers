@@ -3,22 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0a090d">
-<meta name="description" content="Herbarium of Light — An interactive, GPU-accelerated botanical atlas of ten luminous flowers forged from mathematics, shaders, and realistic 3D book physics.">
-<title>Herbarium of Light — A Living Botanical Atlas</title>
-<link rel="stylesheet" href="./styles.css?v=7">
+<meta name="theme-color" content="#05060a">
+<meta name="description" content="Midnight Atlas — Ten living procedural ASCII & luminous scenarios in an interactive hardcover book with realistic 3D curved page turns.">
+<title>Midnight Atlas — Living Generative Art & Botanical Book</title>
+<link rel="stylesheet" href="./styles.css?v=8">
 </head>
 <body>
 <div class="ambient-aura" aria-hidden="true"></div>
 
 <header class="masthead">
-  <a href="#" class="brand" aria-label="Herbarium of Light, first flower">
+  <a href="#" class="brand" aria-label="Midnight Atlas, first plate">
     <span class="brand-seal" aria-hidden="true">✳</span>
-    <span class="brand-wordmark">HERBARIUM<span class="brand-light"> OF LIGHT</span></span>
-    <span class="brand-edition" aria-hidden="true">VOL. III</span>
+    <span class="brand-wordmark">MIDNIGHT<span class="brand-light"> ATLAS</span></span>
+    <span class="brand-edition" aria-hidden="true">VOL. IV</span>
   </a>
   <div class="masthead-actions">
-    <button class="pill-btn" id="autoTour" type="button" aria-pressed="false" title="Toggle hands-free exhibition tour">
+    <button class="pill-btn" id="autoTour" type="button" aria-pressed="false" title="Toggle hands-free gallery tour">
       <span class="pill-dot" aria-hidden="true"></span>
       <span>Showcase</span>
     </button>
@@ -31,7 +31,7 @@
 
 <main class="experience">
   <div class="book-shell">
-    <article class="book" id="book" aria-label="Interactive botanical book">
+    <article class="book" id="book" aria-label="Interactive generative art book">
 
       <!-- LEFT PAGE: ARCHIVAL SPECIMEN SHEET -->
       <section class="paper page-left" id="leftPage">
@@ -40,70 +40,67 @@
           <div class="chapter-header">
             <div class="chapter-label">
               <span class="chapter-line"></span>
-              <span id="chapter">CHAPTER I</span>
+              <span id="chapter">CHAPTER I · BOTANICAL</span>
             </div>
             <span class="specimen-tag" id="specimenTag">NO. 01 / 10</span>
           </div>
 
           <div class="chapter-body">
-            <p class="latin" id="latin">Rosa × hybrida</p>
-            <h1 id="flowerName">Rose</h1>
+            <p class="latin" id="latin">Rosa × nocturna</p>
+            <h1 id="flowerName">Eternal Rose</h1>
             <p class="epigraph" id="epigraph">Some things unfold slowly.</p>
-            <p class="description" id="description">Velvet rosettes emerge from luminous lace outlines, one layer at a time.</p>
+            <p class="description" id="description">A single luminous rose rises from drifting embers on a slender stem.</p>
           </div>
 
           <div class="study-frame">
-            <canvas id="botanicalStudy" class="botanical-study" aria-label="Botanical geometry: plan and surface section"></canvas>
+            <canvas id="botanicalStudy" class="botanical-study" aria-label="Archival geometric plan and elevation diagram"></canvas>
             <code class="formula-tag" id="formula">θ = n · 137.508°  ·  r = sin(½πu)</code>
           </div>
 
           <div class="chapter-details">
             <div class="detail-rule"></div>
             <div class="details-grid">
-              <div><span>Geometry</span><strong id="geometry">Golden-angle rosette</strong></div>
-              <div><span>Choreography</span><strong id="motion">Lace-to-velvet unfurling</strong></div>
+              <div><span>Geometry</span><strong id="geometry">Golden-angle spiral petals</strong></div>
+              <div><span>Choreography</span><strong id="motion">Stem rise · Layered unfurl</strong></div>
             </div>
           </div>
 
           <div class="paper-footer">
-            <span>THE LIVING ATLAS</span>
+            <span>MIDNIGHT ATLAS</span>
             <span id="folio">01</span>
           </div>
         </div>
       </section>
 
-      <!-- RIGHT PAGE: LUMINOUS WEBGL SPECIMEN PLATE -->
-      <section class="page-right" id="rightPage" aria-label="Animated flower illustration">
-        <div class="plate-bg"></div>
+      <!-- RIGHT PAGE: PURE OBSIDIAN ASCII & LUMINOUS STAGE -->
+      <section class="page-right" id="rightPage" aria-label="Animated generative art plate">
         <div class="plate-frame" aria-hidden="true"></div>
         <div class="plate-header">
-          <span id="plateNumber">PLATE 01</span>
+          <span id="plateNumber">PLATE 01 · BOTANICAL</span>
           <span class="plate-hint">DRAG PLATE TO ORBIT · DRAG EDGE TO TURN</span>
         </div>
 
         <div class="art-stage" id="artStage">
-          <canvas id="backdrop" aria-hidden="true"></canvas>
-          <canvas id="flowerCanvas" aria-label="A mathematically generated three-dimensional flower blooming with light."></canvas>
-          <canvas id="atmosphere" aria-hidden="true"></canvas>
-          <div class="fallback" id="fallback" hidden>This browser does not support WebGL or Canvas. Please open the book in a modern browser.</div>
+          <canvas id="sceneCanvas" aria-label="Animated generative ASCII artwork on deep midnight canvas."></canvas>
+          <div class="fallback" id="fallback" hidden>This browser does not support HTML5 Canvas. Please open the book in a modern browser.</div>
         </div>
 
-        <div class="plate-timeline" aria-label="Bloom timeline">
-          <div class="timeline-track" id="timelineTrack" role="slider" tabindex="0" aria-label="Scrub bloom animation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="plate-timeline" aria-label="Animation timeline">
+          <div class="timeline-track" id="timelineTrack" role="slider" tabindex="0" aria-label="Scrub animation timeline" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="timeline-fill" id="timelineFill"></div>
             <div class="timeline-thumb" id="timelineThumb"></div>
           </div>
-          <span class="phase-label" id="phaseLabel">LACE TRACE</span>
+          <span class="phase-label" id="phaseLabel">EMERGING</span>
         </div>
 
         <div class="plate-footer">
-          <span id="plateTitle">Rosa × hybrida</span>
+          <span id="plateTitle">Rosa × nocturna</span>
           <span class="live-indicator"><i></i> <span id="modeLabel">LIVE STUDY</span></span>
         </div>
-        <button class="page-corner" id="cornerNext" aria-label="Peel or turn to next flower" type="button" title="Click or drag to turn page"><span>↗</span></button>
+        <button class="page-corner" id="cornerNext" aria-label="Peel or turn to next plate" type="button" title="Hover to peel · Click or drag to turn"><span>↗</span></button>
       </section>
 
-      <!-- BOOK SPINE -->
+      <!-- BOOK CENTER SPINE -->
       <div class="book-spine" aria-hidden="true"></div>
 
       <!-- DEDICATED REALISTIC 3D CURVED WEBGL PAGE-FLIP OVERLAY -->
@@ -112,14 +109,14 @@
     </article>
   </div>
 
-  <!-- NAVIGATION & FLOATING GLASS DOCK -->
+  <!-- NAVIGATION & GLASS CONTROLS -->
   <section class="book-controls" aria-label="Book navigation">
-    <button class="nav-button prev" id="prev" type="button" aria-label="Previous flower">
+    <button class="nav-button prev" id="prev" type="button" aria-label="Previous plate">
       <span aria-hidden="true">←</span><span>Previous</span>
     </button>
 
     <div class="center-controls">
-      <div class="page-progress" id="pageProgress" aria-label="Choose flower"></div>
+      <div class="page-progress" id="pageProgress" aria-label="Choose chapter"></div>
       <div class="position">
         <span id="currentPage">01</span>
         <span class="position-divider"></span>
@@ -127,31 +124,31 @@
       </div>
     </div>
 
-    <button class="nav-button next" id="next" type="button" aria-label="Next flower">
-      <span>Next flower</span><span aria-hidden="true">→</span>
+    <button class="nav-button next" id="next" type="button" aria-label="Next plate">
+      <span>Next plate</span><span aria-hidden="true">→</span>
     </button>
   </section>
 
-  <div class="art-controls" role="toolbar" aria-label="Plate rendering controls">
-    <button class="utility" id="replay" type="button" aria-label="Replay bloom">
+  <div class="art-controls" role="toolbar" aria-label="Visual rendering controls">
+    <button class="utility" id="replay" type="button" aria-label="Replay reveal">
       <span aria-hidden="true">↻</span> Replay
     </button>
     <button class="utility" id="pause" type="button" aria-pressed="false">
       <span aria-hidden="true">Ⅱ</span> Pause
     </button>
-    <div class="mode-switch" role="group" aria-label="Visual shader mode">
+    <div class="mode-switch" role="group" aria-label="Visual style mode">
       <button class="mode-btn active" data-mode="1" type="button" aria-pressed="true">ASCII</button>
-      <button class="mode-btn" data-mode="0" type="button" aria-pressed="false">Silk</button>
-      <button class="mode-btn" data-mode="2" type="button" aria-pressed="false">Contour</button>
+      <button class="mode-btn" data-mode="0" type="button" aria-pressed="false">Luminous</button>
+      <button class="mode-btn" data-mode="2" type="button" aria-pressed="false">Blueprint</button>
     </div>
   </div>
 </main>
 
-<aside class="index-panel" id="indexPanel" aria-label="Botanical index" hidden>
+<aside class="index-panel" id="indexPanel" aria-label="Chapter index" hidden>
   <div class="index-heading">
     <div>
-      <p>HERBARIUM OF LIGHT</p>
-      <h2>Botanical Index</h2>
+      <p>MIDNIGHT ATLAS</p>
+      <h2>Ten Living Plates</h2>
     </div>
     <button id="indexClose" class="icon-button" aria-label="Close index" type="button">×</button>
   </div>
@@ -166,11 +163,11 @@
 
 <div id="screenReaderStatus" class="sr-only" role="status" aria-live="polite"></div>
 
-<script src="./chapters.js?v=7"></script>
-<script src="./geometry.js?v=7"></script>
-<script src="./renderer.js?v=7"></script>
-<script src="./study.js?v=7"></script>
-<script src="./pageflip.js?v=7"></script>
-<script src="./app.js?v=7"></script>
+<script src="./chapters.js?v=8"></script>
+<script src="./scenes.js?v=8"></script>
+<script src="./renderer.js?v=8"></script>
+<script src="./study.js?v=8"></script>
+<script src="./pageflip.js?v=8"></script>
+<script src="./app.js?v=8"></script>
 </body>
 </html>

@@ -1,14 +1,14 @@
-/* Herbarium of Light — Vol. III Realistic 3D Curved Book Page-Flip Engine.
-   Inextensible 26x16 WebGL flexible paper curl with diagonal corner lead,
-   per-pixel gallery lighting, specular curl sheen, dynamic cast shadows,
-   interactive hover corner peel, and physical drag-to-turn. */
+/* Midnight Atlas — Vol. IV Realistic 3D Curved Hardcover Page-Flip Engine.
+   Inextensible 28x18 flexible WebGL paper mesh with diagonal thumb-curl lead,
+   curvature-aware gallery lighting, gilded edge highlight, dual-layer cast shadows,
+   clean WebGL attrib state hygiene, hover corner peel, and drag-to-turn. */
 (() => {
 'use strict';
 
 const PI = Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
-/* ==================== 1. WEBGL SHADERS FOR CURVED PAGE & DYNAMIC CAST SHADOW ==================== */
+/* ==================== 1. WEBGL SHADERS ==================== */
 const leafVS = `
 precision mediump float;
 attribute vec3 aPos;
@@ -16,14 +16,14 @@ attribute vec3 aNormal;
 attribute vec2 aUv;
 varying vec3 vNormal;
 varying vec2 vUv;
-varying float vHeight;
+varying float vLift;
 void main() {
-  float D = 3.45;
+  float D = 3.35;
   float proj = D / (D - aPos.z);
   gl_Position = vec4(aPos.x * proj, aPos.y * proj, -aPos.z * 0.25, 1.0);
   vNormal = aNormal;
   vUv = aUv;
-  vHeight = aPos.z;
+  vLift = aPos.z;
 }
 `;
 
@@ -35,11 +35,10 @@ uniform float uDir;
 uniform float uProgress;
 varying vec3 vNormal;
 varying vec2 vUv;
-varying float vHeight;
+varying float vLift;
 
 void main() {
   bool frontFace = gl_FrontFacing;
-  /* Compute UV so text ALWAYS reads left-to-right on both sides of the turning sheet */
   vec2 uv;
   if (uDir > 0.0) {
     uv = frontFace ? vec2(vUv.x, vUv.y) : vec2(1.0 - vUv.x, vUv.y);
@@ -51,25 +50,30 @@ void main() {
   vec3 N = normalize(vNormal);
   if (!frontFace) N = -N;
 
-  /* Overhead museum gallery key light + warm bounce */
-  vec3 L = normalize(vec3(-0.24, 0.34, 1.0));
+  /* Warm overhead gallery lamp + subtle side fill */
+  vec3 L1 = normalize(vec3(-0.22, 0.36, 1.0));
+  vec3 L2 = normalize(vec3(0.45, -0.15, 0.85));
   vec3 V = vec3(0.0, 0.0, 1.0);
-  vec3 H = normalize(L + V);
+  vec3 H = normalize(L1 + V);
 
-  float ndotl = max(dot(N, L), 0.0);
-  float wrapDiff = 0.56 + 0.44 * ndotl;
+  float ndotl1 = max(dot(N, L1), 0.0);
+  float ndotl2 = max(dot(N, L2), 0.0);
+  float diffuse = 0.50 + 0.44 * ndotl1 + 0.10 * ndotl2;
 
-  /* Subtle warm paper sheen gliding across the curved belly of the leaf */
+  /* Subtle warm paper curl sheen gliding over the curved belly */
   float curlActive = sin(clamp(uProgress, 0.0, 1.0) * 3.14159);
-  float spec = pow(max(dot(N, H), 0.0), 16.0) * 0.16 * curlActive;
+  float spec = pow(max(dot(N, H), 0.0), 18.0) * 0.18 * curlActive;
 
-  /* Natural spine gutter occlusion (matches book center spine crease) */
-  float gutter = 0.76 + 0.24 * smoothstep(0.0, 0.14, vUv.x);
+  /* Natural spine gutter fold shadow */
+  float gutter = 0.72 + 0.28 * smoothstep(0.0, 0.15, vUv.x);
 
-  /* Crisp warm gilded edge thickness highlight as the outer edge swings through light */
-  float edgeRim = smoothstep(0.988, 1.0, vUv.x) * 0.24 * curlActive;
+  /* Subtle paper fold AO near the underside of a steep curl */
+  float underside = frontFace ? 1.0 : (0.90 + 0.10 * smoothstep(0.0, 0.35, vLift));
 
-  vec3 col = tex.rgb * wrapDiff * gutter + vec3(1.0, 0.96, 0.89) * (spec + edgeRim);
+  /* Thin warm gilded edge catch-light on the outer page edge */
+  float edgeRim = smoothstep(0.986, 1.0, vUv.x) * 0.26 * curlActive;
+
+  vec3 col = tex.rgb * diffuse * gutter * underside + vec3(1.0, 0.96, 0.88) * (spec + edgeRim);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -88,6 +92,7 @@ const shadowFS = `
 precision mediump float;
 uniform float uProgress;
 uniform float uDir;
+uniform float uPeelY;
 varying vec2 vPos;
 
 void main() {
@@ -95,36 +100,36 @@ void main() {
   float arc = sin(p * 3.14159);
   if (arc < 0.002) discard;
 
-  /* Signed horizontal coordinate in turning direction: +1 = start side, -1 = landing side */
   float sx = vPos.x * uDir;
+  float vCoord = 0.5 - vPos.y * 0.5;
+  /* Diagonal shadow skew matches bottom-corner peel lead */
+  float diagShift = (vCoord - (1.0 - uPeelY)) * 0.18 * arc;
+  float edgeX = cos(clamp(p + diagShift * 0.45, 0.0, 1.0) * 3.14159);
 
-  /* Edge X position of the turning page projected onto the flat spread */
-  float edgeX = cos(p * 3.14159);
-
-  /* 1. Soft shadow cast onto the START side underneath the lifting page */
+  /* 1. Soft shadow beneath the lifting sheet on the start side */
   float underLift = 0.0;
   if (sx > 0.0) {
-    float span = max(0.08, edgeX);
-    float distFromSpine = clamp(sx / span, 0.0, 1.0);
-    float liftFade = smoothstep(0.0, 0.55, 1.0 - p);
-    underLift = (1.0 - distFromSpine * 0.65) * smoothstep(edgeX + 0.22, edgeX - 0.04, sx) * liftFade * 0.44 * arc;
+    float span = max(0.06, edgeX + 0.12);
+    float dist = clamp(sx / span, 0.0, 1.0);
+    float liftFade = smoothstep(0.0, 0.58, 1.0 - p);
+    underLift = (1.0 - dist * 0.58) * smoothstep(edgeX + 0.26, edgeX - 0.05, sx) * liftFade * 0.48 * arc;
   }
 
-  /* 2. Soft approaching shadow gliding across the LANDING side ahead of the falling leaf */
+  /* 2. Wide soft landing shadow sweeping across the destination side */
   float landing = 0.0;
   if (sx < 0.0) {
-    float landX = -sx; /* 0 at spine -> 1 at outer landing edge */
-    float reach = max(0.12, -edgeX + 0.32 * arc);
-    float band = smoothstep(reach + 0.24, max(0.0, reach - 0.28), landX);
-    float settle = smoothstep(0.18, 0.58, p) * smoothstep(1.0, 0.84, p);
-    landing = band * settle * 0.52;
+    float landX = -sx;
+    float reach = max(0.10, -edgeX + 0.36 * arc);
+    float band = smoothstep(reach + 0.28, max(0.0, reach - 0.30), landX);
+    float settle = smoothstep(0.14, 0.56, p) * smoothstep(1.0, 0.85, p);
+    landing = band * settle * 0.56;
   }
 
-  /* 3. Deepened spine crease shadow while page stands upright near 90 deg */
-  float spineShadow = exp(-abs(sx) * 14.0) * arc * 0.42;
+  /* 3. Spine gutter ambient occlusion deepening as leaf rises upright */
+  float spineShadow = exp(-abs(sx) * 13.0) * arc * 0.46;
 
-  float alpha = clamp(underLift + landing + spineShadow, 0.0, 0.68);
-  gl_FragColor = vec4(0.02, 0.015, 0.025, alpha);
+  float alpha = clamp(underLift + landing + spineShadow, 0.0, 0.72);
+  gl_FragColor = vec4(0.015, 0.012, 0.020, alpha);
 }
 `;
 
@@ -169,9 +174,8 @@ function renderArchivalPaperCanvas(chapter, index, total, width, height) {
   c.width = width;
   c.height = height;
   const ctx = c.getContext('2d');
-  const s = width / 560; /* Reference coordinate scale */
+  const s = width / 560;
 
-  /* Warm cream archival parchment horizontal gradient matching .paper */
   const bg = ctx.createLinearGradient(0, 0, width, 0);
   bg.addColorStop(0.0, '#d8ccb4');
   bg.addColorStop(0.035, '#f8f2e4');
@@ -181,7 +185,6 @@ function renderArchivalPaperCanvas(chapter, index, total, width, height) {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  /* Soft corner warmth & subtle horizontal paper fiber lines */
   const hi = ctx.createRadialGradient(width * 0.12, 0, 0, width * 0.12, 0, width * 0.65);
   hi.addColorStop(0, 'rgba(255, 250, 234, 0.45)');
   hi.addColorStop(1, 'rgba(255, 250, 234, 0)');
@@ -204,7 +207,6 @@ function renderArchivalPaperCanvas(chapter, index, total, width, height) {
   const num = String(index + 1).padStart(2, '0');
   const tot = String(total).padStart(2, '0');
 
-  /* Header row: CHAPTER X + NO. 01 / 10 */
   ctx.strokeStyle = '#777e71';
   ctx.lineWidth = Math.max(1, s);
   ctx.beginPath();
@@ -216,50 +218,45 @@ function renderArchivalPaperCanvas(chapter, index, total, width, height) {
   ctx.font = `600 ${Math.round(10 * s)}px -apple-system, BlinkMacSystemFont, sans-serif`;
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
-  ctx.fillText(`CHAPTER ${ROMAN[index] || (index + 1)}`, padL + 38 * s, padT);
+  ctx.fillText(`CHAPTER ${ROMAN[index] || (index + 1)} · ${chapter.category}`, padL + 38 * s, padT);
 
   ctx.fillStyle = '#7c7465';
   ctx.font = `500 ${Math.round(9.5 * s)}px ui-monospace, monospace`;
   ctx.textAlign = 'right';
   ctx.fillText(`NO. ${num} / ${tot}`, width - padR, padT);
 
-  /* Latin subtitle */
-  let y = padT + 38 * s;
+  let y = padT + 36 * s;
   ctx.textAlign = 'left';
   ctx.fillStyle = '#73685a';
-  ctx.font = `italic ${Math.round(17 * s)}px Georgia, serif`;
+  ctx.font = `italic ${Math.round(16.5 * s)}px Georgia, serif`;
   ctx.fillText(chapter.latin, padL, y);
   y += 24 * s;
 
-  /* Large Serif Display Title */
   ctx.fillStyle = '#161915';
-  const titleSize = Math.round(clamp(width * 0.125, 36 * s, 72 * s));
+  const titleSize = Math.round(clamp(width * (chapter.name.length > 14 ? 0.088 : 0.112), 30 * s, 64 * s));
   ctx.font = `400 ${titleSize}px Georgia, "Times New Roman", serif`;
   ctx.fillText(chapter.name, padL, y);
-  y += titleSize * 1.16;
+  y += titleSize * 1.18;
 
-  /* Epigraph */
   ctx.fillStyle = '#464d44';
-  ctx.font = `italic ${Math.round(20 * s)}px Georgia, serif`;
+  ctx.font = `italic ${Math.round(19.5 * s)}px Georgia, serif`;
   ctx.fillText(chapter.line, padL, y);
-  y += 34 * s;
+  y += 32 * s;
 
-  /* Description */
   ctx.fillStyle = '#515349';
   ctx.font = `400 ${Math.round(13.5 * s)}px -apple-system, BlinkMacSystemFont, sans-serif`;
-  const descLines = wrapTextLines(ctx, chapter.description, Math.min(contentW, 390 * s));
+  const descLines = wrapTextLines(ctx, chapter.description, Math.min(contentW, 395 * s));
   for (const ln of descLines) {
     ctx.fillText(ln, padL, y);
     y += 22 * s;
   }
 
-  /* Botanical Blueprint Study (exact same sketchStudy!) */
   const studySpace = height - y - 138 * s;
   if (studySpace > 95 * s && typeof sketchStudy === 'function') {
     const studyCanvas = document.createElement('canvas');
     sketchStudy(studyCanvas, chapter);
-    const drawH = Math.min(124 * s, studySpace - 24 * s);
-    const drawW = Math.min(contentW, drawH * (640 / 236));
+    const drawH = Math.min(122 * s, studySpace - 24 * s);
+    const drawW = Math.min(contentW, drawH * (640 / 232));
     const syPos = y + 10 * s;
 
     ctx.strokeStyle = 'rgba(154, 144, 124, 0.28)';
@@ -282,7 +279,6 @@ function renderArchivalPaperCanvas(chapter, index, total, width, height) {
     ctx.stroke();
   }
 
-  /* Bottom Metadata Grid */
   const metaY = height - 102 * s;
   ctx.strokeStyle = 'rgba(154, 144, 124, 0.45)';
   ctx.lineWidth = Math.max(1, s);
@@ -301,12 +297,11 @@ function renderArchivalPaperCanvas(chapter, index, total, width, height) {
   ctx.fillText(chapter.geometry, padL, metaY + 28 * s);
   ctx.fillText(chapter.motion, col2, metaY + 28 * s);
 
-  /* Footer */
   const footY = height - 30 * s;
   ctx.fillStyle = '#776f5f';
   ctx.font = `600 ${Math.round(8.5 * s)}px -apple-system, BlinkMacSystemFont, sans-serif`;
   ctx.textBaseline = 'bottom';
-  ctx.fillText('THE LIVING ATLAS', padL, footY);
+  ctx.fillText('MIDNIGHT ATLAS', padL, footY);
 
   ctx.fillStyle = '#4b473e';
   ctx.font = `italic ${Math.round(16 * s)}px Georgia, serif`;
@@ -321,8 +316,8 @@ class BookPageFlip {
   constructor(canvas, bookEl) {
     this.canvas = canvas;
     this.bookEl = bookEl;
-    this.cols = 26;
-    this.rows = 16;
+    this.cols = 28;
+    this.rows = 18;
     this.active = false;
     this.paperCache = new Map();
     this.plateCache = new Map();
@@ -350,9 +345,8 @@ class BookPageFlip {
       this.ctx2d = clone.getContext('2d');
     }
 
-    /* Pre-allocate vertex & index buffers for 26x16 curved sheet (ZERO GC during flip!) */
     const vertCount = (this.cols + 1) * (this.rows + 1);
-    this.verts = new Float32Array(vertCount * 8); /* pos(3) + norm(3) + uv(2) */
+    this.verts = new Float32Array(vertCount * 8);
     this.pxGrid = new Float32Array(vertCount);
     this.pyGrid = new Float32Array(vertCount);
     this.pzGrid = new Float32Array(vertCount);
@@ -368,10 +362,8 @@ class BookPageFlip {
         const b = a + 1;
         const d = a + stride;
         const e = d + 1;
-        /* Forward winding (x increases with c, y decreases with r) -> front face faces +Z */
         this.idxFwd[ptr] = a; this.idxFwd[ptr + 1] = d; this.idxFwd[ptr + 2] = b;
         this.idxFwd[ptr + 3] = b; this.idxFwd[ptr + 4] = d; this.idxFwd[ptr + 5] = e;
-        /* Backward winding (mirrored x) -> flips winding so gl_FrontFacing stays consistent */
         this.idxBwd[ptr] = a; this.idxBwd[ptr + 1] = b; this.idxBwd[ptr + 2] = d;
         this.idxBwd[ptr + 3] = b; this.idxBwd[ptr + 4] = e; this.idxBwd[ptr + 5] = d;
         ptr += 6;
@@ -413,7 +405,8 @@ class BookPageFlip {
     this.shadowAttr = gl.getAttribLocation(this.shadowProg, 'aPos');
     this.shadowUnif = {
       uProgress: gl.getUniformLocation(this.shadowProg, 'uProgress'),
-      uDir: gl.getUniformLocation(this.shadowProg, 'uDir')
+      uDir: gl.getUniformLocation(this.shadowProg, 'uDir'),
+      uPeelY: gl.getUniformLocation(this.shadowProg, 'uPeelY')
     };
 
     this.shadowBuf = gl.createBuffer();
@@ -451,7 +444,7 @@ class BookPageFlip {
   }
 
   getPaperCanvas(chapter, index, total) {
-    const key = `${chapter.name}_${this.canvas.width}_${this.canvas.height}`;
+    const key = `${chapter.id}_${this.canvas.width}_${this.canvas.height}`;
     if (this.paperCache.has(key)) return this.paperCache.get(key);
     const w = Math.max(320, Math.min(820, Math.round(this.canvas.width * 0.5)));
     const h = Math.max(360, Math.min(1024, this.canvas.height));
@@ -466,16 +459,13 @@ class BookPageFlip {
     const h = Math.max(360, Math.min(960, this.canvas.height));
     c.width = w; c.height = h;
     const ctx = c.getContext('2d');
-    const g = ctx.createRadialGradient(w * 0.5, h * 0.45, 0, w * 0.5, h * 0.45, h * 0.85);
-    g.addColorStop(0, chapter.night);
-    g.addColorStop(1, '#06070b');
-    ctx.fillStyle = g;
+    ctx.fillStyle = '#030407';
     ctx.fillRect(0, 0, w, h);
 
-    const aura = ctx.createRadialGradient(w * 0.5, h * 0.44, 0, w * 0.5, h * 0.44, w * 0.55);
-    aura.addColorStop(0, chapter.aura);
-    aura.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = aura;
+    const g = ctx.createRadialGradient(w * 0.5, h * 0.72, 0, w * 0.5, h * 0.72, h * 0.75);
+    g.addColorStop(0, chapter.night);
+    g.addColorStop(1, '#030407');
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
     ctx.strokeStyle = 'rgba(214, 192, 156, 0.24)';
@@ -489,21 +479,21 @@ class BookPageFlip {
     ctx.fillText(chapter.latin, w * 0.5, h * 0.5);
     ctx.font = `600 ${Math.round(w * 0.022)}px ui-monospace, monospace`;
     ctx.fillStyle = 'rgba(216, 206, 192, 0.65)';
-    ctx.fillText(`PLATE ${String(index + 1).padStart(2, '0')}`, w * 0.5, h * 0.5 - w * 0.06);
+    ctx.fillText(`PLATE ${String(index + 1).padStart(2, '0')} · ${chapter.category}`, w * 0.5, h * 0.5 - w * 0.06);
     return c;
   }
 
-  cachePlateSnapshot(name, sourceCanvas) {
+  cachePlateSnapshot(id, sourceCanvas) {
     if (!sourceCanvas) return;
     const copy = document.createElement('canvas');
     copy.width = sourceCanvas.width;
     copy.height = sourceCanvas.height;
     copy.getContext('2d').drawImage(sourceCanvas, 0, 0);
-    this.plateCache.set(name, copy);
+    this.plateCache.set(id, copy);
   }
 
   getCachedPlate(chapter, index) {
-    return this.plateCache.get(chapter.name) || this.makeFallbackArtCanvas(chapter, index);
+    return this.plateCache.get(chapter.id) || this.makeFallbackArtCanvas(chapter, index);
   }
 
   setTextures(frontCanvas, backCanvas) {
@@ -535,19 +525,19 @@ class BookPageFlip {
     }
   }
 
-  /* ==================== 4. INEXTENSIBLE CURVED PAPER PHYSICS GEOMETRY ==================== */
-  buildCurvedSheet(progress, dir, peelOriginY = 0.85) {
+  /* ==================== 4. FLEXIBLE ASYMMETRIC PAPER CURL PHYSICS ==================== */
+  buildCurvedSheet(progress, dir, peelOriginY = 0.86) {
     const cols = this.cols, rows = this.rows, stride = cols + 1;
     const ds = 1 / cols;
+    const pClamped = clamp(progress, 0, 1);
+    const archEnv = Math.sin(PI * pClamped);
 
-    /* For each horizontal row v (top=0 -> bottom=1), integrate constant-arc-length paper spine->edge */
     for (let r = 0; r <= rows; r++) {
       const v = r / rows;
       const yBase = 1.0 - 2.0 * v;
 
-      /* Diagonal corner lead: corner closest to peelOriginY (thumb at bottom corner!) lifts FIRST */
-      const cornerBias = (v - (1.0 - peelOriginY)) * 0.22;
-      const archEnv = Math.sin(PI * clamp(progress, 0, 1));
+      /* Pronounced diagonal thumb-corner lead: bottom corner peels ahead of top corner! */
+      const cornerBias = (v - (1.0 - peelOriginY)) * 0.30;
 
       let rx = 0.0;
       let rz = 0.0;
@@ -559,24 +549,23 @@ class BookPageFlip {
 
       for (let c = 1; c <= cols; c++) {
         const s = c * ds;
-        /* Local turn progress leads smoothly at the outer bottom corner, vanishes at p=0 & p=1 */
-        const pLocal = clamp(progress + cornerBias * archEnv * (0.18 + 0.82 * s), 0.0, 1.0);
+        const pLocal = clamp(pClamped + cornerBias * archEnv * (0.14 + 0.86 * s), 0.0, 1.0);
         const thetaBase = PI * pLocal;
 
-        /* Authentic flexible paper curl:
-           - Early lift (p < 0.5): outer edge curves UPWARD ahead of spine (classic corner peel!)
-           - Late settle (p > 0.5): outer edge billows gently above the landing page then settles flat! */
+        /* Authentic paper bending curve:
+           - Early lift: crisp thumb peel at outer edge (curls upward ahead of spine)
+           - Mid flight: flexible S-arch over spine
+           - Landing: soft aerodynamic cushion billow settling down */
         const sinP = Math.sin(PI * pLocal);
         const cosP = Math.cos(PI * pLocal);
-        const bendCoeff = sinP * (0.82 * cosP + 0.26 * sinP);
-        /* Clamped inside [0, PI] guarantees z >= 0 (never clips into the book table!) */
-        const alpha = clamp(thetaBase + bendCoeff * (s - 0.36), 0.0, PI);
+        const bendCoeff = sinP * (0.96 * cosP + 0.30 * sinP);
+        const alpha = clamp(thetaBase + bendCoeff * (s - 0.34), 0.0, PI);
 
         rx += Math.cos(alpha) * ds;
-        rz += Math.sin(alpha) * ds * 0.72; /* Controlled natural arch height */
+        rz += Math.sin(alpha) * ds * 0.74;
 
-        /* Subtle vertical curl tuck at lifting bottom corner for unmistakable paper realism */
-        const cornerLiftY = 0.032 * sinP * s * s * (v - 0.35);
+        /* Subtle vertical tuck at the curled corner */
+        const cornerLiftY = 0.044 * sinP * s * s * (v - 0.30);
 
         const idx = r * stride + c;
         this.pxGrid[idx] = dir * rx;
@@ -585,7 +574,6 @@ class BookPageFlip {
       }
     }
 
-    /* Analytical finite-difference 3D normals for silky per-pixel gallery shading */
     let out = 0;
     for (let r = 0; r <= rows; r++) {
       const rPrev = Math.max(0, r - 1), rNext = Math.min(rows, r + 1);
@@ -606,7 +594,6 @@ class BookPageFlip {
         const by = this.pyGrid[iD] - this.pyGrid[iU];
         const bz = this.pzGrid[iD] - this.pzGrid[iU];
 
-        /* Normal = cross(B, T) * dir -> points toward +Z when lying flat */
         let nx = (by * tz - bz * ty) * dir;
         let ny = (bz * tx - bx * tz) * dir;
         let nz = (bx * ty - by * tx) * dir;
@@ -625,7 +612,7 @@ class BookPageFlip {
     }
   }
 
-  render(progress, dir = 1, peelOriginY = 0.85) {
+  render(progress, dir = 1, peelOriginY = 0.86) {
     if (!this.active) return;
     if (!this.gl) {
       this.render2DFallback(progress, dir);
@@ -637,17 +624,26 @@ class BookPageFlip {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    /* Pass 1: Dynamic soft cast shadow across underlying book pages */
+    /* Pass 1: Dynamic soft cast shadow (STRICT WebGL attrib hygiene: disable unused attribs!) */
     gl.disable(gl.DEPTH_TEST);
+    if (this.leafAttr.aNormal >= 0) gl.disableVertexAttribArray(this.leafAttr.aNormal);
+    if (this.leafAttr.aUv >= 0) gl.disableVertexAttribArray(this.leafAttr.aUv);
+    if (this.leafAttr.aPos >= 0 && this.leafAttr.aPos !== this.shadowAttr) gl.disableVertexAttribArray(this.leafAttr.aPos);
+
     gl.useProgram(this.shadowProg);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.shadowBuf);
     gl.enableVertexAttribArray(this.shadowAttr);
     gl.vertexAttribPointer(this.shadowAttr, 2, gl.FLOAT, false, 0, 0);
     gl.uniform1f(this.shadowUnif.uProgress, progress);
     gl.uniform1f(this.shadowUnif.uDir, dir);
+    gl.uniform1f(this.shadowUnif.uPeelY, peelOriginY);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-    /* Pass 2: Flexible 3D Curved Page Mesh */
+    /* Pass 2: Curved 3D Paper Sheet */
+    if (this.shadowAttr !== this.leafAttr.aPos && this.shadowAttr >= 0) {
+      gl.disableVertexAttribArray(this.shadowAttr);
+    }
+
     this.buildCurvedSheet(progress, dir, peelOriginY);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
@@ -678,7 +674,6 @@ class BookPageFlip {
     gl.drawElements(gl.TRIANGLES, this.cols * this.rows * 6, gl.UNSIGNED_SHORT, 0);
   }
 
-  /* Clean Canvas 2D curved strip fallback for devices without WebGL */
   render2DFallback(progress, dir) {
     const c = this.ctx2d;
     if (!c || !this.frontCanvas || !this.backCanvas) return;
@@ -690,7 +685,6 @@ class BookPageFlip {
     const cx = w * 0.5, halfW = w * 0.5;
     const strips = 24, ds = 1 / strips;
 
-    /* Shadow */
     const shGrad = c.createLinearGradient(cx - halfW * 0.7, 0, cx + halfW * 0.7, 0);
     shGrad.addColorStop(0, 'rgba(0,0,0,0)');
     shGrad.addColorStop(0.5, `rgba(0,0,0,${(0.45 * arc).toFixed(3)})`);
@@ -700,19 +694,19 @@ class BookPageFlip {
 
     let rx = 0, rz = 0;
     const thetaBase = PI * p;
-    const bend = arc * (0.75 * Math.cos(PI * p) + 0.22 * arc);
+    const bend = arc * (0.85 * Math.cos(PI * p) + 0.25 * arc);
     const pts = [{ x: 0, z: 0 }];
     for (let i = 1; i <= strips; i++) {
       const s = i * ds;
-      const a = clamp(thetaBase + bend * (s - 0.35), 0, PI);
+      const a = clamp(thetaBase + bend * (s - 0.34), 0, PI);
       rx += Math.cos(a) * ds;
-      rz += Math.sin(a) * ds * 0.68;
+      rz += Math.sin(a) * ds * 0.70;
       pts.push({ x: dir * rx, z: rz });
     }
 
     for (let i = 0; i < strips; i++) {
       const p0 = pts[i], p1 = pts[i + 1];
-      const D = 3.4;
+      const D = 3.35;
       const x0 = cx + p0.x * (D / (D - p0.z)) * halfW;
       const x1 = cx + p1.x * (D / (D - p1.z)) * halfW;
       const h0 = h * (D / (D - p0.z));
@@ -728,31 +722,27 @@ class BookPageFlip {
       const srcU = (dir > 0 ? (showingFront ? u0 : 1 - (i + 1) / strips) : (showingFront ? 1 - (i + 1) / strips : u0));
       c.drawImage(img, srcU * img.width, 0, img.width / strips, img.height, left, top, sw, drawH);
 
-      const shade = 0.08 + 0.25 * (1 - Math.abs(p1.x - p0.x) / ds);
+      const shade = 0.08 + 0.26 * (1 - Math.abs(p1.x - p0.x) / ds);
       c.fillStyle = `rgba(0,0,0,${shade.toFixed(3)})`;
       c.fillRect(left, top, sw, drawH);
     }
   }
 
-  /* Physically weighted book page-turn easing:
-     gentle thumb lift -> silky momentum across 90° apex -> gravity-cushioned soft settle! */
+  /* Weighted physical book turn easing: crisp thumb lift -> smooth arc -> soft gravity settle */
   static pageEase(t) {
     t = clamp(t, 0, 1);
     const s = t * t * (3 - 2 * t);
-    /* Subtle mid-flight hang & cushioned tail settle */
-    return clamp(s + 0.045 * Math.sin(t * PI * 2) * (1 - t), 0, 1);
+    return clamp(s + 0.05 * Math.sin(t * PI * 2) * (1 - t), 0, 1);
   }
 
-  animate(fromP, toP, dir, durationMs, peelOriginY = 0.85, onDone) {
+  animate(fromP, toP, dir, durationMs, peelOriginY = 0.86, onDone) {
     this.cancelAnim();
     const start = performance.now();
     const span = Math.max(120, durationMs);
-
     const step = now => {
       const raw = clamp((now - start) / span, 0, 1);
       const eased = BookPageFlip.pageEase(raw);
-      const p = fromP + (toP - fromP) * eased;
-      this.render(p, dir, peelOriginY);
+      this.render(fromP + (toP - fromP) * eased, dir, peelOriginY);
       if (raw < 1) {
         this.rafId = requestAnimationFrame(step);
       } else {

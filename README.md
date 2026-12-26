@@ -1,6 +1,6 @@
-# Herbarium of Light — Vol. III
+# Midnight Atlas — Vol. IV
 
-A living, GPU-accelerated botanical atlas featuring **ten procedural 3D luminous flowers** inside an interactive hardcover book with a **real-time WebGL flexible curved 3D page-flip engine**.
+A living generative art & botanical book: **ten razor-sharp procedural ASCII and luminous scenarios** rendered at 60 FPS on pure obsidian dark canvas inside an interactive hardcover book with a **real-time curved 3D WebGL page-flip engine**.
 
 ## Run locally
 
@@ -8,16 +8,24 @@ A living, GPU-accelerated botanical atlas featuring **ten procedural 3D luminous
 python -m http.server 8000
 ```
 
-Open `http://localhost:8000` in a modern browser with WebGL enabled. Ready for instant static deployment on **GitHub Pages** or **Vercel**.
+Open `http://localhost:8000` in any modern browser. Zero build step or external dependencies—ready for GitHub Pages or Vercel.
 
-## What's New in Vol. III
+## The Ten Living Plates
 
-- **Video-Authentic Multi-Act Reveal Choreography:**
-  - **Progressive Tip-to-Tip Drawing:** Stems, leaves, pleated wrapping paper, and satin ribbon loops physically draw along their curves (`vUv.x`) with a blazing comet leading spark instead of uniformly scaling.
-  - **Dark-Interior Neon Lace → Radial Color Flood:** Petals emerge first as razor-sharp dark-interior glowing wireframe lace, followed by a luminous paint wavefront sweeping radially from the heart to the petal tips.
-  - **Bespoke 10-Species Reveals:** Staggered hero-first blooms across Rose, Lily, Sunflower (kraft cone first → converging golden pollen swarm), Sakura (rising full moon → twigs → branchwise bloom → front & back petal storm), Lavender (galaxy cloud → `FLY_SPIN` vortex lock-in), Tulip (opalescent iridescence + breathing chalices), Daisy (vertical bud burst + day-to-dusk light pool), Orchid (shooting comet-headed neon silk heart ribbons), Peony (folded blush paper first → 7-layer ruffled unfurling), and Lotus (frozen silver-cyan ice bloom → sweeping golden-rose thaw wave).
-  - **Razor-Sharp High-Contrast ASCII Mode:** Deep dark void between luminous terminal characters plus velvety Silk and glowing Contour modes.
-- **Truly Realistic 3D Curved Book Page Flip (`pageflip.js`):**
-  - Replaced rigid flat CSS `rotateY` slabs with a dedicated **26×16 inextensible flexible WebGL paper mesh**.
-  - Features **diagonal bottom-corner lead**, realistic aerodynamic arch & cushioned settling, exact 3D vertex normals, overhead gallery lamp **specular curl sheen**, spine gutter occlusion, and **dynamic soft cast shadows** projected onto the underlying left & right pages.
-  - **Interactive Hover Corner Peel** (hover bottom-right corner to lift the real 3D paper corner) and **Physical Drag-to-Turn** (grab either outer edge of the book to curl & flip pages by hand).
+1. **Eternal Rose** *(Botanical)* — Single luminous crimson-rose spiral unfolding petal-by-petal on a curved stem.
+2. **Spider Lily** *(Botanical)* — Sweeping scarlet recurved petals & glowing white-tipped stamens over shimmering midnight water reflection.
+3. **Golden & Silver Koi** *(Aquatic)* — Amber-gold and calico-silver koi swimming in an endless Yin-Yang orbit with sinuous wave motion.
+4. **Crystal Butterfly** *(Creature)* — Translucent sapphire veined wings flapping in 3D flight over nocturnal ridges.
+5. **Rainy Lake Cabin** *(Landscape)* — Warm amber-lit cabin across a misty pine lake with slanted ASCII rain & concentric ripples.
+6. **Abyssal Bloom** *(Deep Sea)* — Bioluminescent cyan-violet jellyfish pulsing upward with 24 trailing tentacles.
+7. **Rising Phoenix** *(Mythic)* — Blazing amber, gold, and crimson ASCII ember wings sweeping open from rising sparks.
+8. **Moonlit Cosmos** *(Botanical)* — Three crisp blush-pink cosmos blossoms growing sequentially above swaying meadow silhouettes.
+9. **Electric Storm** *(Phenomenon)* — Recursive fractal violet-white lightning bolts illuminating brooding storm clouds and dark perspective ocean waves.
+10. **Koi & Lotus Mandala** *(Sanctuary)* — Sacred rose-pearl lotus blooming at the center while eight golden koi orbit around it.
+
+## Highlights
+
+- **Zero White-Out, Crystal-Clear Silhouettes:** Pure obsidian `#030407` stage with crisp monospace ASCII luminance shading (` .·:;-=+*ox%#W@`), rich saturated palettes, and strictly capped colored halos.
+- **3 Visual Modes:** `ASCII` (default), `Luminous` (smooth glowing micro-dots), and `Blueprint` (fine constellation crosshairs).
+- **Realistic 3D Curved Page Flip (`pageflip.js`):** 28×18 flexible WebGL paper mesh with diagonal thumb-corner lead, curvature lighting, gilded edge rim, dynamic cast shadows, hover corner peel, and physical drag-to-turn.
+- **Custom Blueprint Sketches (`study.js`):** Every left archival page features a bespoke geometric ink diagram matching its scenario.

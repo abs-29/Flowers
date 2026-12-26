@@ -1,15 +1,15 @@
-/* Herbarium of Light — Vol. III Editorial Gallery & Real-Time 3D Curved Book Theme */
+/* Midnight Atlas — Vol. IV Obsidian Gallery & Realistic 3D Hardcover Book Theme */
 :root {
   --ink: #181a16;
   --paper: #f1eada;
   --soft-ink: #646158;
-  --background: #08080c;
-  --accent: #ff7fa3;
-  --night: #1f0814;
-  --aura: rgba(232, 54, 112, 0.28);
+  --background: #06070a;
+  --accent: #ff5c8a;
+  --night: #16060d;
+  --aura: rgba(225, 48, 102, 0.16);
   --gold: #dfc08c;
   --line: rgba(238, 224, 198, 0.14);
-  --glass: rgba(20, 18, 24, 0.74);
+  --glass: rgba(16, 15, 20, 0.78);
   --glass-border: rgba(226, 204, 168, 0.16);
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
   --sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -26,7 +26,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: radial-gradient(ellipse at 50% 18%, #191620 0%, #0c0b10 54%, #050508 100%);
+  background: radial-gradient(ellipse at 50% 18%, #15141c 0%, #09090d 55%, #040407 100%);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
@@ -37,8 +37,8 @@ body {
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(ellipse 46% 38% at 62% 46%, var(--aura), transparent 70%),
-    radial-gradient(ellipse 35% 32% at 32% 65%, rgba(215, 184, 128, 0.06), transparent 68%);
+    radial-gradient(ellipse 46% 38% at 62% 46%, var(--aura), transparent 72%),
+    radial-gradient(ellipse 35% 32% at 32% 65%, rgba(215, 184, 128, 0.05), transparent 68%);
   transition: opacity 420ms ease;
 }
 
@@ -59,7 +59,7 @@ a { color: inherit; text-decoration: none; }
   justify-content: space-between;
   padding: 0 max(4.5vw, 26px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  background: linear-gradient(180deg, rgba(10, 9, 13, 0.86), rgba(10, 9, 13, 0.25));
+  background: linear-gradient(180deg, rgba(8, 8, 12, 0.88), rgba(8, 8, 12, 0.28));
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   position: relative;
@@ -137,7 +137,7 @@ a { color: inherit; text-decoration: none; }
 .experience {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 26px 36px 18px;
+  padding: 24px 36px 18px;
   position: relative;
   z-index: 2;
 }
@@ -149,8 +149,8 @@ a { color: inherit; text-decoration: none; }
   border-radius: 15px 15px 13px 13px;
   background: linear-gradient(135deg, #625243 0%, #2a241f 18%, #322b25 56%, #161412 100%);
   box-shadow:
-    0 42px 86px rgba(0, 0, 0, 0.72),
-    0 12px 24px rgba(0, 0, 0, 0.55),
+    0 42px 86px rgba(0, 0, 0, 0.78),
+    0 12px 24px rgba(0, 0, 0, 0.58),
     0 0 0 1px rgba(212, 187, 142, 0.24),
     inset 0 1px 0 rgba(255, 240, 214, 0.14),
     inset 0 0 0 2px #0b0a0c;
@@ -182,7 +182,7 @@ a { color: inherit; text-decoration: none; }
   display: grid;
   grid-template-columns: 1fr 1fr;
   width: 100%;
-  height: clamp(490px, calc(100dvh - 216px), 695px);
+  height: clamp(490px, calc(100dvh - 214px), 695px);
   position: relative;
   isolation: isolate;
   border-radius: 6px;
@@ -223,7 +223,7 @@ a { color: inherit; text-decoration: none; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 38px clamp(28px, 4.4vw, 60px) 24px clamp(32px, 5vw, 64px);
+  padding: 36px clamp(28px, 4.4vw, 58px) 22px clamp(32px, 4.8vw, 62px);
   position: relative;
 }
 
@@ -231,24 +231,24 @@ a { color: inherit; text-decoration: none; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .chapter-label {
-  font-size: 10px;
-  letter-spacing: 2.8px;
+  font-size: 9.5px;
+  letter-spacing: 2.3px;
   color: #546153;
   font-weight: 600;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
 }
-.chapter-line { width: 28px; height: 1px; background: #777e71; }
+.chapter-line { width: 26px; height: 1px; background: #777e71; }
 .specimen-tag { font: 500 9.5px/1 var(--mono); letter-spacing: 1.4px; color: #7c7465; }
 
-.chapter-body { margin: 12px 0 12px; }
+.chapter-body { margin: 10px 0 10px; }
 .latin {
-  font: italic 16.5px var(--serif);
+  font: italic 16px var(--serif);
   color: #73685a;
   margin: 0 0 6px;
   letter-spacing: 0.35px;
@@ -256,23 +256,27 @@ a { color: inherit; text-decoration: none; }
 h1 {
   font-family: var(--serif);
   font-weight: 400;
-  font-size: clamp(38px, 4.8vw, 72px);
-  line-height: 1.02;
-  letter-spacing: -2.4px;
-  margin: 0 0 16px;
+  font-size: clamp(36px, 4.4vw, 64px);
+  line-height: 1.04;
+  letter-spacing: -2.0px;
+  margin: 0 0 14px;
   color: #161915;
 }
+h1.long-title {
+  font-size: clamp(30px, 3.5vw, 50px);
+  letter-spacing: -1.4px;
+}
 .epigraph {
-  font: italic 20px/1.3 var(--serif);
+  font: italic 19.5px/1.3 var(--serif);
   color: #464d44;
-  margin: 0 0 14px;
+  margin: 0 0 12px;
 }
 .description {
   font-size: 13.5px;
   color: #515349;
-  line-height: 1.72;
+  line-height: 1.68;
   margin: 0;
-  max-width: 390px;
+  max-width: 395px;
 }
 
 .study-frame {
@@ -286,7 +290,7 @@ h1 {
 .botanical-study {
   width: 100%;
   height: auto;
-  max-height: 128px;
+  max-height: 126px;
   object-fit: contain;
   object-position: center;
   display: block;
@@ -314,7 +318,7 @@ h1 {
   font-weight: 600;
 }
 .details-grid strong {
-  font: 400 14px var(--serif);
+  font: 400 13.5px var(--serif);
   color: #2b3129;
   line-height: 1.25;
 }
@@ -323,7 +327,7 @@ h1 {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 16px;
+  margin-top: 14px;
   color: #776f5f;
   font: 600 8.5px/1.2 var(--sans);
   letter-spacing: 2px;
@@ -334,23 +338,14 @@ h1 {
   color: #4b473e;
 }
 
-/* ==================== RIGHT LUMINOUS SPECIMEN PLATE ==================== */
+/* ==================== RIGHT OBSIDIAN SPECIMEN PLATE ==================== */
 .page-right {
   border-radius: 0 6px 5px 0;
-  background: #06070b;
+  background: #030407;
   display: flex;
   flex-direction: column;
-  box-shadow: inset 2px 0 18px rgba(0, 0, 0, 0.85);
+  box-shadow: inset 2px 0 18px rgba(0, 0, 0, 0.9);
   isolation: isolate;
-}
-
-.plate-bg {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 68% 58% at 50% 42%, var(--aura), transparent 64%),
-    radial-gradient(ellipse 85% 92% at 50% 100%, var(--night), #05060a 74%);
-  z-index: -2;
 }
 
 .plate-frame {
@@ -358,7 +353,7 @@ h1 {
   inset: 16px;
   border: 1px solid rgba(214, 192, 156, 0.22);
   pointer-events: none;
-  z-index: 3;
+  z-index: 4;
 }
 .plate-frame::before,
 .plate-frame::after {
@@ -366,15 +361,15 @@ h1 {
   position: absolute;
   width: 16px;
   height: 16px;
-  border-top: 1.5px solid rgba(223, 192, 140, 0.72);
-  border-left: 1.5px solid rgba(223, 192, 140, 0.72);
+  border-top: 1.5px solid rgba(223, 192, 140, 0.74);
+  border-left: 1.5px solid rgba(223, 192, 140, 0.74);
   left: -1px;
   top: -1px;
 }
 .plate-frame::after {
   border: 0;
-  border-right: 1.5px solid rgba(223, 192, 140, 0.72);
-  border-bottom: 1.5px solid rgba(223, 192, 140, 0.72);
+  border-right: 1.5px solid rgba(223, 192, 140, 0.74);
+  border-bottom: 1.5px solid rgba(223, 192, 140, 0.74);
   left: auto;
   top: auto;
   right: -1px;
@@ -390,19 +385,19 @@ h1 {
   align-items: center;
   justify-content: space-between;
   font-size: 9px;
-  letter-spacing: 1.7px;
+  letter-spacing: 1.6px;
   color: rgba(216, 206, 192, 0.82);
-  z-index: 4;
+  z-index: 5;
   pointer-events: none;
   gap: 10px;
 }
-.plate-header { top: 28px; }
+.plate-header { top: 27px; }
 .plate-hint {
   font: 500 8px/1 var(--mono);
-  letter-spacing: 1.1px;
-  color: rgba(216, 206, 192, 0.48);
+  letter-spacing: 1.0px;
+  color: rgba(216, 206, 192, 0.45);
 }
-.plate-footer { bottom: 26px; font-size: 10px; letter-spacing: 0.9px; }
+.plate-footer { bottom: 25px; font-size: 10px; letter-spacing: 0.9px; }
 .plate-footer > span:first-child {
   font: italic 14.5px var(--serif);
   color: rgba(232, 214, 202, 0.90);
@@ -429,25 +424,18 @@ h1 {
 
 .art-stage {
   position: absolute;
-  inset: 34px 16px 56px;
+  inset: 0;
   overflow: hidden;
   cursor: grab;
   touch-action: pan-y;
 }
 .art-stage.orbiting { cursor: grabbing; }
 
-#backdrop,
-#flowerCanvas,
-#atmosphere {
+#sceneCanvas {
   display: block;
-  position: absolute;
-  inset: 0;
   width: 100%;
   height: 100%;
 }
-#backdrop { z-index: 0; pointer-events: none; }
-#flowerCanvas { z-index: 1; }
-#atmosphere { z-index: 2; pointer-events: none; }
 
 .fallback {
   position: absolute;
@@ -460,16 +448,16 @@ h1 {
   transform: translateY(-50%);
 }
 
-/* Interactive Bloom Timeline Scrubber */
+/* Interactive Timeline Scrubber */
 .plate-timeline {
   position: absolute;
   left: 32px;
   right: 54px;
-  bottom: 48px;
+  bottom: 47px;
   display: flex;
   align-items: center;
   gap: 12px;
-  z-index: 5;
+  z-index: 6;
 }
 
 .timeline-track {
@@ -485,7 +473,7 @@ h1 {
   width: 100%;
   height: 2px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.15);
 }
 .timeline-fill {
   position: absolute;
@@ -519,11 +507,10 @@ h1 {
   font: 600 8px/1 var(--mono);
   letter-spacing: 1.5px;
   color: rgba(235, 224, 206, 0.72);
-  min-width: 72px;
+  min-width: 66px;
   text-align: right;
 }
 
-/* Interactive Corner Trigger (triggers real WebGL 3D peel on hover!) */
 .page-corner {
   position: absolute;
   right: 0;
@@ -531,15 +518,14 @@ h1 {
   width: 52px;
   height: 52px;
   z-index: 35;
-  background: linear-gradient(135deg, transparent 54%, rgba(215, 192, 152, 0.28) 55%, rgba(164, 138, 98, 0.52) 100%);
-  color: rgba(248, 238, 218, 0.75);
+  background: linear-gradient(135deg, transparent 54%, rgba(215, 192, 152, 0.24) 55%, rgba(164, 138, 98, 0.48) 100%);
+  color: rgba(248, 238, 218, 0.78);
   transition: opacity 200ms ease;
 }
 .page-corner span { position: absolute; right: 7px; bottom: 5px; font-size: 14px; }
 .page-corner:hover { opacity: 0.95; }
 .page-corner:disabled { display: none; }
 
-/* Book Center Spine */
 .book-spine {
   position: absolute;
   z-index: 12;
@@ -554,13 +540,13 @@ h1 {
     transparent,
     rgba(28, 20, 11, 0.18) 25%,
     rgba(12, 9, 8, 0.65) 47%,
-    rgba(5, 5, 7, 0.85) 52%,
-    rgba(8, 8, 12, 0.34) 76%,
+    rgba(3, 4, 7, 0.88) 52%,
+    rgba(3, 4, 7, 0.36) 76%,
     transparent
   );
 }
 
-/* ==================== DEDICATED 3D CURVED WEBGL FLIP OVERLAY ==================== */
+/* ==================== 3D CURVED WEBGL FLIP OVERLAY ==================== */
 .flip-canvas {
   display: none;
   position: absolute;
@@ -572,17 +558,16 @@ h1 {
   border-radius: 6px;
 }
 .flip-canvas.active { display: block; }
-
 .turning .live-indicator i { animation-play-state: paused; }
 .turning .page-corner { opacity: 0; }
 
-/* ==================== NAVIGATION & FLOATING GLASS DOCK ==================== */
+/* ==================== NAVIGATION & FLOATING DOCK ==================== */
 .book-controls {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  margin: 20px auto 0;
+  margin: 18px auto 0;
   max-width: 1120px;
 }
 
@@ -666,7 +651,7 @@ h1 {
   justify-content: center;
   align-items: center;
   gap: 10px;
-  margin: 12px auto 0;
+  margin: 11px auto 0;
   flex-wrap: wrap;
 }
 
@@ -715,19 +700,19 @@ h1 {
   box-shadow: inset 0 0 0 1px rgba(223, 192, 140, 0.42);
 }
 
-/* ==================== BOTANICAL INDEX DRAWER ==================== */
+/* ==================== INDEX DRAWER ==================== */
 .index-panel {
   position: fixed;
   right: 0;
   top: 0;
   bottom: 0;
-  width: min(370px, 92vw);
-  background: rgba(20, 18, 24, 0.94);
+  width: min(380px, 92vw);
+  background: rgba(14, 13, 18, 0.95);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
   z-index: 100;
   padding: 28px;
-  box-shadow: -24px 0 70px rgba(0, 0, 0, 0.78);
+  box-shadow: -24px 0 70px rgba(0, 0, 0, 0.82);
   border-left: 1px solid rgba(223, 192, 140, 0.22);
   display: flex;
   flex-direction: column;
@@ -744,7 +729,7 @@ h1 {
   margin-bottom: 8px;
 }
 .index-heading p { font-size: 9px; letter-spacing: 2.2px; color: #9c9183; margin: 0 0 6px; }
-.index-heading h2 { font: 400 32px var(--serif); margin: 0; color: #f4ead9; }
+.index-heading h2 { font: 400 30px var(--serif); margin: 0; color: #f4ead9; }
 .icon-button { font-size: 26px; line-height: 1; color: #bdb2a4; padding: 4px 8px; }
 .icon-button:hover { color: #fff; }
 
@@ -776,8 +761,8 @@ h1 {
 }
 .index-item .number { font: 10px var(--mono); color: #92877a; }
 .index-meta { display: flex; flex-direction: column; gap: 2px; }
-.index-meta strong { font: 400 18px var(--serif); line-height: 1.15; }
-.index-meta em { font: italic 11.5px var(--serif); color: #8f8578; }
+.index-meta strong { font: 400 17px var(--serif); line-height: 1.15; }
+.index-meta em { font: 500 9.5px var(--mono); letter-spacing: 0.6px; color: #8f8578; }
 .index-item small { font-size: 11px; color: #9d9182; }
 
 .index-shortcuts {
@@ -812,12 +797,11 @@ h1 {
   border: 0;
 }
 
-/* ==================== RESPONSIVE LAYOUT ==================== */
+/* ==================== RESPONSIVE ==================== */
 @media (max-width: 1020px) {
-  .experience { padding: 24px 20px 16px; }
-  .paper-content { padding: 30px 34px 20px; }
-  .book { height: clamp(470px, calc(100dvh - 210px), 640px); }
-  h1 { font-size: clamp(36px, 5.6vw, 62px); letter-spacing: -1.8px; }
+  .experience { padding: 22px 20px 16px; }
+  .paper-content { padding: 28px 32px 18px; }
+  .book { height: clamp(470px, calc(100dvh - 208px), 640px); }
   .plate-hint { display: none; }
 }
 
@@ -835,8 +819,8 @@ h1 {
   .paper-content { padding: 16px 20px 14px; gap: 6px; }
   .chapter-body { margin: 4px 0 0; }
   .latin { font-size: 12.5px; margin-bottom: 2px; }
-  h1 { font-size: 36px; letter-spacing: -1.4px; margin-bottom: 6px; }
-  .epigraph { font-size: 14.5px; margin: 0; }
+  h1, h1.long-title { font-size: 32px; letter-spacing: -1.1px; margin-bottom: 6px; }
+  .epigraph { font-size: 14px; margin: 0; }
   .description, .study-frame, .chapter-details, .paper-footer, .specimen-tag { display: none; }
 
   .page-right { height: clamp(360px, 55dvh, 540px); border-radius: 0 0 4px 4px; }
@@ -853,7 +837,6 @@ h1 {
   .plate-header, .plate-footer { left: 20px; right: 20px; font-size: 8px; }
   .plate-header { top: 18px; }
   .plate-footer { bottom: 16px; }
-  .art-stage { inset: 28px 10px 46px; }
   .plate-timeline { left: 20px; right: 44px; bottom: 34px; }
 
   .book-controls { margin-top: 14px; gap: 8px; }
@@ -868,10 +851,11 @@ h1 {
 }
 
 @media (min-width: 721px) and (max-height: 780px) {
-  .paper-content { padding-top: 24px; padding-bottom: 18px; }
-  .botanical-study { max-height: 98px; }
-  h1 { font-size: clamp(36px, 4.2vw, 60px); margin-bottom: 10px; }
-  .epigraph { font-size: 17px; margin-bottom: 8px; }
+  .paper-content { padding-top: 22px; padding-bottom: 16px; }
+  .botanical-study { max-height: 94px; }
+  h1 { font-size: clamp(34px, 4.0vw, 56px); margin-bottom: 8px; }
+  h1.long-title { font-size: clamp(28px, 3.2vw, 44px); }
+  .epigraph { font-size: 16.5px; margin-bottom: 8px; }
   .description { font-size: 12.5px; line-height: 1.55; }
 }
 

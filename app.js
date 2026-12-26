@@ -1,12 +1,12 @@
-/* Herbarium of Light — Vol. III Controller with Realistic 3D Curved Page Turning,
-   Hover Corner Peel, Physical Drag-to-Turn, Bloom Scrubber & Multi-Act Choreography. */
+/* Midnight Atlas — Vol. IV Book Controller with Curved 3D Page Flip,
+   Hover Corner Peel, Physical Drag-to-Turn, Timeline Scrubber & Showcase Tour. */
 'use strict';
 (() => {
   const $ = id => document.getElementById(id);
   const total = CHAPTERS.length;
   const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
   const fmt = n => String(n + 1).padStart(2, '0');
-  const slug = ch => ch.name.toLowerCase();
+  const clampVal = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const book = $('book');
   const chapterEl = $('chapter');
@@ -41,27 +41,20 @@
   const modeBtns = [...document.querySelectorAll('.mode-btn')];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isMobile = () => matchMedia('(max-width: 720px)').matches;
-  const BLOOM_SPAN = 6.6;
+  const REVEAL_SPAN = 4.6;
 
-  const renderer = new BotanicalRenderer(
-    $('flowerCanvas'),
-    $('atmosphere'),
-    $('backdrop'),
-    $('fallback')
-  );
+  const renderer = new MidnightRenderer($('sceneCanvas'), $('fallback'));
   const flipper = new BookPageFlip($('flipCanvas'), book);
   const snapCanvas = document.createElement('canvas');
 
   let current = 0;
   let busy = false;
   let paused = false;
-  let mode = 1; /* 0: Silk, 1: ASCII, 2: Contour */
+  let mode = 1; /* 1: ASCII, 0: Luminous, 2: Blueprint */
   let autoTour = false;
   let tourTimer = null;
   let scrubbing = false;
-
-  /* Hover Corner Peel & Drag-to-Turn State */
-  let peelState = null; /* { dir, targetIdx, p, peelY, dragging, startX, width, vertices } */
+  let peelState = null;
 
   function applyTheme(i) {
     const c = CHAPTERS[i];
@@ -69,16 +62,17 @@
     root.setProperty('--accent', c.accent);
     root.setProperty('--night', c.night);
     root.setProperty('--aura', c.aura);
-    plateEl.textContent = 'PLATE ' + fmt(i);
+    plateEl.textContent = `PLATE ${fmt(i)} · ${c.category}`;
     plateTitleEl.textContent = c.latin;
   }
 
   function setText(i) {
     const c = CHAPTERS[i];
-    chapterEl.textContent = 'CHAPTER ' + roman[i];
+    chapterEl.textContent = `CHAPTER ${roman[i]} · ${c.category}`;
     specimenTag.textContent = `NO. ${fmt(i)} / ${String(total).padStart(2, '0')}`;
     latinEl.textContent = c.latin;
     flowerNameEl.textContent = c.name;
+    flowerNameEl.classList.toggle('long-title', c.name.length > 14);
     epigraphEl.textContent = c.line;
     descEl.textContent = c.description;
     formulaEl.textContent = c.formula;
@@ -88,14 +82,14 @@
     sketchStudy($('botanicalStudy'), c);
   }
 
-  function setArtwork(i, vertices, startT = null) {
+  function setArtwork(i, startT = null) {
     const c = CHAPTERS[i];
     applyTheme(i);
-    $('flowerCanvas').setAttribute('aria-label', `Animated procedural ${c.name} illustration made of mathematical 3D surfaces.`);
+    $('sceneCanvas').setAttribute('aria-label', `Animated procedural ${c.name} artwork.`);
     renderer.setMode(mode);
-    renderer.load(c, vertices, startT);
+    renderer.load(c, startT);
     if (paused) {
-      renderer.time = 6.6;
+      renderer.time = 5.0;
       renderer.draw(true);
     }
     renderer.setPause(paused);
@@ -104,15 +98,15 @@
 
   function syncTimeline(t) {
     if (scrubbing) return;
-    const pct = Math.max(0, Math.min(1, t / BLOOM_SPAN));
+    const pct = clampVal(t / REVEAL_SPAN, 0, 1);
     timelineFill.style.transform = `scaleX(${pct.toFixed(4)})`;
     timelineThumb.style.left = (pct * 100).toFixed(1) + '%';
     timelineTrack.setAttribute('aria-valuenow', String(Math.round(pct * 100)));
 
-    let label = 'FULL BLOOM';
-    if (t < 1.25) label = 'LACE TRACE';
-    else if (t < 3.4) label = 'UNFURLING';
-    else if (t < 5.8) label = CHAPTERS[current]?.type === 'lotus' ? 'THAW WAVE' : 'COLOR FLOOD';
+    let label = 'ALIVE';
+    if (t < 1.2) label = 'EMERGING';
+    else if (t < 2.9) label = 'UNFOLDING';
+    else if (t < 4.5) label = 'RADIANCE';
     if (phaseLabel.textContent !== label) phaseLabel.textContent = label;
   }
 
@@ -137,11 +131,7 @@
   }
 
   function setHash(i) {
-    history.replaceState(null, '', '#' + slug(CHAPTERS[i]));
-  }
-
-  function prefetchNeighbors(i) {
-    renderer.keep([CHAPTERS[i], CHAPTERS[i + 1], CHAPTERS[i - 1], CHAPTERS[i + 2]]);
+    history.replaceState(null, '', '#' + CHAPTERS[i].id);
   }
 
   function scheduleTour() {
@@ -150,7 +140,7 @@
     tourTimer = setTimeout(() => {
       if (!autoTour || paused || busy) return;
       go((current + 1) % total, true);
-    }, 10500);
+    }, 9500);
   }
 
   function setAutoTour(on) {
@@ -160,24 +150,21 @@
     if (on) {
       if (paused) setPaused(false);
       scheduleTour();
-      statusEl.textContent = 'Showcase exhibition tour started';
+      statusEl.textContent = 'Showcase gallery tour started';
     } else {
       clearTimeout(tourTimer);
       statusEl.textContent = 'Showcase tour stopped';
     }
   }
 
-  function finishChapter(i, vertices, options = {}) {
+  function finishChapter(i, options = {}) {
     current = i;
     if (!options.skipText) setText(i);
-    if (!options.skipArtwork) setArtwork(i, vertices, options.startT ?? null);
+    if (!options.skipArtwork) setArtwork(i, options.startT ?? null);
     setHash(i);
     busy = false;
     updateControls();
     statusEl.textContent = `${CHAPTERS[i].name}, chapter ${i + 1} of ${total}`;
-    setTimeout(() => {
-      if (current === i && !busy) prefetchNeighbors(i);
-    }, 100);
     scheduleTour();
   }
 
@@ -187,17 +174,16 @@
     flipper.hide();
     renderer.setTurning(false);
     book.classList.remove('turning');
-    /* Restore underlying state if peel had swapped theme/text */
     setText(current);
     applyTheme(current);
-    if (peelState.swappedArt && peelState.origVertices) {
-      renderer.load(CHAPTERS[current], peelState.origVertices, peelState.origTime);
+    if (peelState.swappedArt) {
+      renderer.load(CHAPTERS[current], peelState.origTime);
     }
     peelState = null;
   }
 
   /* ==================== REALISTIC 3D CURVED PAGE TURN ==================== */
-  async function go(i, animate = true, opts = {}) {
+  function go(i, animate = true, opts = {}) {
     i = Number(i);
     if (!Number.isInteger(i) || i < 0 || i >= total || i === current || busy) return;
     clearTimeout(tourTimer);
@@ -207,23 +193,11 @@
 
     busy = true;
     updateControls();
-    book.dataset.turnState = 'preparing';
-
-    let vertices;
-    try {
-      vertices = existingPeel?.vertices || await renderer.prepare(CHAPTERS[i]);
-    } catch (error) {
-      console.error(error);
-      busy = false;
-      updateControls();
-      book.dataset.turnState = 'idle';
-      statusEl.textContent = 'Could not prepare the flower. Please try again.';
-      return;
-    }
+    book.dataset.turnState = 'turning';
 
     if (!animate || reduce) {
       if (existingPeel) { flipper.hide(); peelState = null; }
-      finishChapter(i, vertices);
+      finishChapter(i);
       book.dataset.turnState = 'idle';
       return;
     }
@@ -232,25 +206,23 @@
     const forward = i > from;
     const dir = forward ? 1 : -1;
 
-    /* Mobile: sleek hardware-composited slide/fade transition */
     if (isMobile()) {
       book.classList.add('mobile-turning');
       setTimeout(() => {
-        finishChapter(i, vertices);
+        finishChapter(i);
         book.classList.remove('mobile-turning');
         book.dataset.turnState = 'idle';
-      }, 240);
+      }, 220);
       return;
     }
 
-    /* Desktop: True 3D Curved WebGL Page Flip! */
     const startP = existingPeel ? existingPeel.p : 0;
     const peelY = opts.peelY ?? (existingPeel ? existingPeel.peelY : 0.86);
 
     if (!existingPeel) {
-      /* Capture full live right plate before freezing */
+      /* Instant (<0.5ms) 1:1 full plate capture */
       renderer.captureFullPlate(snapCanvas, from);
-      flipper.cachePlateSnapshot(CHAPTERS[from].name, snapCanvas);
+      flipper.cachePlateSnapshot(CHAPTERS[from].id, snapCanvas);
 
       const frontTex = forward ? snapCanvas : flipper.getPaperCanvas(CHAPTERS[from], from, total);
       const backTex = forward ? flipper.getPaperCanvas(CHAPTERS[i], i, total) : flipper.getCachedPlate(CHAPTERS[i], i);
@@ -259,25 +231,21 @@
       flipper.show();
       flipper.render(0, dir, peelY);
 
-      /* Freeze live loop during flip so GPU dedicates 100% power to 120fps curved sheet */
       renderer.setTurning(true);
       book.classList.add('turning');
 
       if (forward) {
-        /* Immediately reveal the NEXT dark plate & its first spark underneath the lifting leaf! */
         applyTheme(i);
         renderer.setMode(mode);
-        renderer.load(CHAPTERS[i], vertices, 0.04);
+        renderer.load(CHAPTERS[i], 0.05);
       } else {
-        /* Immediately reveal the PREVIOUS archival paper sheet underneath the lifting left leaf! */
         setText(i);
       }
     } else {
       peelState = null;
     }
 
-    book.dataset.turnState = 'turning';
-    const duration = Math.round(clampVal((1 - startP) * 860, 260, 880));
+    const duration = Math.round(clampVal((1 - startP) * 860, 250, 880));
 
     flipper.animate(startP, 1, dir, duration, peelY, () => {
       book.classList.remove('turning');
@@ -285,40 +253,28 @@
         setText(i);
         flipper.hide();
         renderer.setTurning(false);
-        finishChapter(i, vertices, { skipText: true, skipArtwork: true });
-        /* Ignite the dramatic multi-act reveal cleanly from t = 0.04 */
+        finishChapter(i, { skipText: true, skipArtwork: true });
         renderer.setPause(paused);
-        if (paused) { renderer.time = 6.6; renderer.draw(true); }
+        if (paused) { renderer.time = 5.0; renderer.draw(true); }
       } else {
-        setArtwork(i, vertices, 0);
+        setArtwork(i, 0);
         flipper.hide();
         renderer.setTurning(false);
-        finishChapter(i, vertices, { skipText: true, skipArtwork: true });
+        finishChapter(i, { skipText: true, skipArtwork: true });
       }
       book.dataset.turnState = 'idle';
     });
   }
 
-  function clampVal(v, a, b) { return Math.max(a, Math.min(b, v)); }
-
   /* ==================== INTERACTIVE HOVER CORNER PEEL & DRAG-TO-TURN ==================== */
-  async function beginInteractivePeel(dir, peelY, isDrag) {
+  function beginInteractivePeel(dir, peelY, isDrag) {
     if (busy || reduce || isMobile()) return null;
     const targetIdx = current + dir;
     if (targetIdx < 0 || targetIdx >= total) return null;
 
-    /* Capture outgoing plate & prepare textures */
     const origTime = renderer.time;
-    const origVertices = await renderer.prepare(CHAPTERS[current]);
-    let nextVertices = null;
-    try {
-      nextVertices = await renderer.prepare(CHAPTERS[targetIdx]);
-    } catch { return null; }
-
-    if (busy) return null;
-
     renderer.captureFullPlate(snapCanvas, current);
-    flipper.cachePlateSnapshot(CHAPTERS[current].name, snapCanvas);
+    flipper.cachePlateSnapshot(CHAPTERS[current].id, snapCanvas);
 
     const frontTex = dir > 0 ? snapCanvas : flipper.getPaperCanvas(CHAPTERS[current], current, total);
     const backTex = dir > 0 ? flipper.getPaperCanvas(CHAPTERS[targetIdx], targetIdx, total) : flipper.getCachedPlate(CHAPTERS[targetIdx], targetIdx);
@@ -334,33 +290,22 @@
     if (dir > 0) {
       applyTheme(targetIdx);
       renderer.setMode(mode);
-      renderer.load(CHAPTERS[targetIdx], nextVertices, 0.04);
+      renderer.load(CHAPTERS[targetIdx], 0.05);
       swappedArt = true;
     } else {
       setText(targetIdx);
     }
 
-    peelState = {
-      dir,
-      targetIdx,
-      p: 0,
-      peelY,
-      dragging: isDrag,
-      vertices: nextVertices,
-      origVertices,
-      origTime,
-      swappedArt
-    };
+    peelState = { dir, targetIdx, p: 0, peelY, dragging: isDrag, origTime, swappedArt };
     return peelState;
   }
 
-  /* Hover bottom-right corner -> realistic gentle 3D corner peel preview! */
-  cornerBtn.addEventListener('pointerenter', async () => {
+  cornerBtn.addEventListener('pointerenter', () => {
     if (busy || peelState || reduce || isMobile() || current >= total - 1) return;
-    const st = await beginInteractivePeel(1, 0.94, false);
-    if (!st || st.dragging) return;
-    flipper.animate(0, 0.088, 1, 260, 0.94, () => {
-      if (peelState === st) st.p = 0.088;
+    const st = beginInteractivePeel(1, 0.94, false);
+    if (!st) return;
+    flipper.animate(0, 0.095, 1, 260, 0.94, () => {
+      if (peelState === st) st.p = 0.095;
     });
   });
 
@@ -372,8 +317,7 @@
     });
   });
 
-  /* Physical drag-to-turn from the left or right outer margin of the book! */
-  book.addEventListener('pointerdown', async e => {
+  book.addEventListener('pointerdown', e => {
     if (e.button !== 0 || busy || reduce || isMobile()) return;
     const r = book.getBoundingClientRect();
     const fromRight = r.right - e.clientX;
@@ -389,14 +333,13 @@
     let st = peelState;
     if (!st || st.dir !== dir) {
       if (st) cancelPeelImmediately();
-      st = await beginInteractivePeel(dir, peelY, true);
+      st = beginInteractivePeel(dir, peelY, true);
     } else {
       flipper.cancelAnim();
       st.dragging = true;
       st.peelY = peelY;
     }
     if (!st) return;
-
     st.startX = e.clientX;
     st.bookRect = r;
     st.moved = false;
@@ -419,13 +362,10 @@
     const st = peelState;
     st.dragging = false;
 
-    /* If user just tapped corner edge without dragging, let click handler or snap handle it */
     if (!st.moved && st.p < 0.05) {
-      const target = st.targetIdx;
-      go(target, true, { peelY: st.peelY });
+      go(st.targetIdx, true, { peelY: st.peelY });
       return;
     }
-
     if (st.p >= 0.28) {
       go(st.targetIdx, true, { peelY: st.peelY });
     } else {
@@ -438,13 +378,13 @@
 
   window.addEventListener('resize', () => flipper.resize());
 
-  /* ==================== BUILD PROGRESS DOTS & INDEX DRAWER ==================== */
+  /* ==================== PROGRESS DOTS & INDEX DRAWER ==================== */
   for (let i = 0; i < total; i++) {
     const c = CHAPTERS[i];
     const dot = document.createElement('button');
     dot.className = 'progress-dot';
     dot.type = 'button';
-    dot.title = `${fmt(i)} · ${c.name}`;
+    dot.title = `${fmt(i)} · ${c.name} (${c.category})`;
     dot.setAttribute('aria-label', `Go to ${c.name}`);
     dot.addEventListener('click', () => go(i));
     progress.append(dot);
@@ -458,7 +398,7 @@
       <span class="swatch"></span>
       <span class="index-meta">
         <strong>${c.name}</strong>
-        <em>${c.latin}</em>
+        <em>${c.category} · ${c.latin}</em>
       </span>
       <small aria-hidden="true">↗</small>`;
     item.addEventListener('click', () => {
@@ -491,7 +431,7 @@
     else scheduleTour();
   }
 
-  function setShaderMode(newMode) {
+  function setVisualMode(newMode) {
     mode = Number(newMode);
     renderer.setMode(mode);
     modeBtns.forEach(btn => {
@@ -504,11 +444,11 @@
   function scrubFromClientX(clientX) {
     const rect = timelineTrack.getBoundingClientRect();
     const frac = clampVal((clientX - rect.left) / Math.max(1, rect.width), 0, 1);
-    const targetT = frac * BLOOM_SPAN;
+    const targetT = frac * REVEAL_SPAN;
     timelineFill.style.transform = `scaleX(${frac.toFixed(4)})`;
     timelineThumb.style.left = (frac * 100).toFixed(1) + '%';
     timelineTrack.setAttribute('aria-valuenow', String(Math.round(frac * 100)));
-    phaseLabel.textContent = targetT < 1.25 ? 'LACE TRACE' : targetT < 3.4 ? 'UNFURLING' : 'FULL BLOOM';
+    phaseLabel.textContent = targetT < 1.2 ? 'EMERGING' : targetT < 2.9 ? 'UNFOLDING' : 'ALIVE';
     renderer.setTime(targetT);
   }
 
@@ -527,11 +467,11 @@
   timelineTrack.addEventListener('keydown', e => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
       e.preventDefault();
-      renderer.setTime(Math.min(BLOOM_SPAN, renderer.time + 0.4));
+      renderer.setTime(Math.min(REVEAL_SPAN, renderer.time + 0.35));
       syncTimeline(renderer.time);
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
       e.preventDefault();
-      renderer.setTime(Math.max(0, renderer.time - 0.4));
+      renderer.setTime(Math.max(0, renderer.time - 0.35));
       syncTimeline(renderer.time);
     }
   });
@@ -554,20 +494,17 @@
     if (paused) setPaused(false);
     renderer.replay();
     syncTimeline(0);
-    statusEl.textContent = `Replaying ${CHAPTERS[current].name} bloom`;
+    statusEl.textContent = `Replaying ${CHAPTERS[current].name}`;
   });
 
   $('pause').addEventListener('click', () => setPaused(!paused));
 
   modeBtns.forEach(btn => {
-    btn.addEventListener('click', () => setShaderMode(btn.dataset.mode));
+    btn.addEventListener('click', () => setVisualMode(btn.dataset.mode));
   });
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !indexPanel.hidden) {
-      setIndex(false);
-      return;
-    }
+    if (e.key === 'Escape' && !indexPanel.hidden) { setIndex(false); return; }
     if (!indexPanel.hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }
@@ -575,10 +512,10 @@
     else if (e.key === 'End') { e.preventDefault(); go(total - 1); }
     else if (e.key === ' ') { e.preventDefault(); setPaused(!paused); }
     else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); $('replay').click(); }
-    else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); setShaderMode((mode + 1) % 3); }
+    else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); setVisualMode((mode + 1) % 3); }
   });
 
-  /* Mobile horizontal swipe navigation */
+  /* Mobile horizontal swipe */
   let touch = null;
   book.addEventListener('touchstart', e => {
     if (e.touches.length === 1) touch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -601,28 +538,15 @@
   });
 
   /* ==================== BOOTSTRAP ==================== */
-  const initial = CHAPTERS.findIndex(c => slug(c) === location.hash.slice(1).toLowerCase());
+  const hashId = location.hash.slice(1).toLowerCase();
+  const initial = CHAPTERS.findIndex(c => c.id === hashId || c.name.toLowerCase() === hashId);
   current = initial >= 0 ? initial : 0;
-  setText(current);
-  applyTheme(current);
-  busy = true;
-  updateControls();
-  book.dataset.turnState = 'preparing';
-
-  renderer.prepare(CHAPTERS[current])
-    .then(vertices => {
-      finishChapter(current, vertices);
-      book.dataset.turnState = 'idle';
-    })
-    .catch(error => {
-      console.error(error);
-      busy = false;
-      updateControls();
-      $('fallback').hidden = false;
-    });
+  finishChapter(current);
+  book.dataset.turnState = 'idle';
 
   window.addEventListener('hashchange', () => {
-    const idx = CHAPTERS.findIndex(c => slug(c) === location.hash.slice(1).toLowerCase());
+    const h = location.hash.slice(1).toLowerCase();
+    const idx = CHAPTERS.findIndex(c => c.id === h || c.name.toLowerCase() === h);
     if (idx >= 0) go(idx, false);
   });
 })();
