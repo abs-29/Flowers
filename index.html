@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#05060a">
-<meta name="description" content="Midnight Atlas — Ten living procedural ASCII & luminous scenarios in an interactive hardcover book with realistic 3D curved page turns.">
-<title>Midnight Atlas — Living Generative Art & Botanical Book</title>
-<link rel="stylesheet" href="./styles.css?v=8">
+<meta name="theme-color" content="#06070a">
+<meta name="description" content="Herbarium of Light — Vol. V High-Density 3D WebGL Living Atlas of botanical, aquatic, deep-sea, nocturnal, and mythic sculptures inside a realistic 3D curved hardcover book.">
+<title>Herbarium of Light — Living 3D Botanical & Midnight Atlas</title>
+<link rel="stylesheet" href="./styles.css?v=9">
 </head>
 <body>
 <div class="ambient-aura" aria-hidden="true"></div>
 
 <header class="masthead">
-  <a href="#" class="brand" aria-label="Midnight Atlas, first plate">
+  <a href="#" class="brand" aria-label="Herbarium of Light, first plate">
     <span class="brand-seal" aria-hidden="true">✳</span>
-    <span class="brand-wordmark">MIDNIGHT<span class="brand-light"> ATLAS</span></span>
-    <span class="brand-edition" aria-hidden="true">VOL. IV</span>
+    <span class="brand-wordmark">HERBARIUM<span class="brand-light"> OF LIGHT</span></span>
+    <span class="brand-edition" aria-hidden="true">VOL. V · 3D</span>
   </a>
   <div class="masthead-actions">
     <button class="pill-btn" id="autoTour" type="button" aria-pressed="false" title="Toggle hands-free gallery tour">
@@ -31,7 +31,7 @@
 
 <main class="experience">
   <div class="book-shell">
-    <article class="book" id="book" aria-label="Interactive generative art book">
+    <article class="book" id="book" aria-label="Interactive 3D living atlas book">
 
       <!-- LEFT PAGE: ARCHIVAL SPECIMEN SHEET -->
       <section class="paper page-left" id="leftPage">
@@ -46,34 +46,35 @@
           </div>
 
           <div class="chapter-body">
-            <p class="latin" id="latin">Rosa × nocturna</p>
+            <p class="latin" id="latin">Rosa × hybrida</p>
             <h1 id="flowerName">Eternal Rose</h1>
             <p class="epigraph" id="epigraph">Some things unfold slowly.</p>
-            <p class="description" id="description">A single luminous rose rises from drifting embers on a slender stem.</p>
+            <p class="description" id="description">Seven sculpted velvet rosettes emerge from translucent neon-lace outlines inside pleated crimson linen.</p>
           </div>
 
           <div class="study-frame">
-            <canvas id="botanicalStudy" class="botanical-study" aria-label="Archival geometric plan and elevation diagram"></canvas>
+            <canvas id="botanicalStudy" class="botanical-study" aria-label="Archival geometric plan and section diagram"></canvas>
             <code class="formula-tag" id="formula">θ = n · 137.508°  ·  r = sin(½πu)</code>
           </div>
 
           <div class="chapter-details">
             <div class="detail-rule"></div>
             <div class="details-grid">
-              <div><span>Geometry</span><strong id="geometry">Golden-angle spiral petals</strong></div>
-              <div><span>Choreography</span><strong id="motion">Stem rise · Layered unfurl</strong></div>
+              <div><span>Geometry</span><strong id="geometry">Concentric curved petal shells</strong></div>
+              <div><span>Choreography</span><strong id="motion">Lace-to-velvet unfurl · Silk threads</strong></div>
             </div>
           </div>
 
           <div class="paper-footer">
-            <span>MIDNIGHT ATLAS</span>
+            <span>THE LIVING ATLAS</span>
             <span id="folio">01</span>
           </div>
         </div>
       </section>
 
-      <!-- RIGHT PAGE: PURE OBSIDIAN ASCII & LUMINOUS STAGE -->
-      <section class="page-right" id="rightPage" aria-label="Animated generative art plate">
+      <!-- RIGHT PAGE: HIGH-DENSITY 3D WEBGL SPECIMEN PLATE -->
+      <section class="page-right" id="rightPage" aria-label="Animated 3D procedural sculpture">
+        <div class="plate-bg"></div>
         <div class="plate-frame" aria-hidden="true"></div>
         <div class="plate-header">
           <span id="plateNumber">PLATE 01 · BOTANICAL</span>
@@ -81,8 +82,10 @@
         </div>
 
         <div class="art-stage" id="artStage">
-          <canvas id="sceneCanvas" aria-label="Animated generative ASCII artwork on deep midnight canvas."></canvas>
-          <div class="fallback" id="fallback" hidden>This browser does not support HTML5 Canvas. Please open the book in a modern browser.</div>
+          <canvas id="backdrop" aria-hidden="true"></canvas>
+          <canvas id="flowerCanvas" aria-label="A mathematically sculpted 3D artwork blooming with light."></canvas>
+          <canvas id="atmosphere" aria-hidden="true"></canvas>
+          <div class="fallback" id="fallback" hidden>This browser does not support WebGL or Canvas. Please open the book in a modern browser.</div>
         </div>
 
         <div class="plate-timeline" aria-label="Animation timeline">
@@ -90,17 +93,17 @@
             <div class="timeline-fill" id="timelineFill"></div>
             <div class="timeline-thumb" id="timelineThumb"></div>
           </div>
-          <span class="phase-label" id="phaseLabel">EMERGING</span>
+          <span class="phase-label" id="phaseLabel">LACE TRACE</span>
         </div>
 
         <div class="plate-footer">
-          <span id="plateTitle">Rosa × nocturna</span>
+          <span id="plateTitle">Rosa × hybrida</span>
           <span class="live-indicator"><i></i> <span id="modeLabel">LIVE STUDY</span></span>
         </div>
         <button class="page-corner" id="cornerNext" aria-label="Peel or turn to next plate" type="button" title="Hover to peel · Click or drag to turn"><span>↗</span></button>
       </section>
 
-      <!-- BOOK CENTER SPINE -->
+      <!-- BOOK SPINE -->
       <div class="book-spine" aria-hidden="true"></div>
 
       <!-- DEDICATED REALISTIC 3D CURVED WEBGL PAGE-FLIP OVERLAY -->
@@ -109,14 +112,14 @@
     </article>
   </div>
 
-  <!-- NAVIGATION & GLASS CONTROLS -->
+  <!-- NAVIGATION & FLOATING GLASS DOCK -->
   <section class="book-controls" aria-label="Book navigation">
     <button class="nav-button prev" id="prev" type="button" aria-label="Previous plate">
       <span aria-hidden="true">←</span><span>Previous</span>
     </button>
 
     <div class="center-controls">
-      <div class="page-progress" id="pageProgress" aria-label="Choose chapter"></div>
+      <div class="page-progress" id="pageProgress" aria-label="Choose plate"></div>
       <div class="position">
         <span id="currentPage">01</span>
         <span class="position-divider"></span>
@@ -129,26 +132,26 @@
     </button>
   </section>
 
-  <div class="art-controls" role="toolbar" aria-label="Visual rendering controls">
+  <div class="art-controls" role="toolbar" aria-label="Visual shader controls">
     <button class="utility" id="replay" type="button" aria-label="Replay reveal">
       <span aria-hidden="true">↻</span> Replay
     </button>
     <button class="utility" id="pause" type="button" aria-pressed="false">
       <span aria-hidden="true">Ⅱ</span> Pause
     </button>
-    <div class="mode-switch" role="group" aria-label="Visual style mode">
+    <div class="mode-switch" role="group" aria-label="Visual shader mode">
       <button class="mode-btn active" data-mode="1" type="button" aria-pressed="true">ASCII</button>
-      <button class="mode-btn" data-mode="0" type="button" aria-pressed="false">Luminous</button>
-      <button class="mode-btn" data-mode="2" type="button" aria-pressed="false">Blueprint</button>
+      <button class="mode-btn" data-mode="0" type="button" aria-pressed="false">Velvet 3D</button>
+      <button class="mode-btn" data-mode="2" type="button" aria-pressed="false">Crystal Lace</button>
     </div>
   </div>
 </main>
 
-<aside class="index-panel" id="indexPanel" aria-label="Chapter index" hidden>
+<aside class="index-panel" id="indexPanel" aria-label="Atlas index" hidden>
   <div class="index-heading">
     <div>
-      <p>MIDNIGHT ATLAS</p>
-      <h2>Ten Living Plates</h2>
+      <p>HERBARIUM OF LIGHT</p>
+      <h2>Ten 3D Living Plates</h2>
     </div>
     <button id="indexClose" class="icon-button" aria-label="Close index" type="button">×</button>
   </div>
@@ -163,11 +166,11 @@
 
 <div id="screenReaderStatus" class="sr-only" role="status" aria-live="polite"></div>
 
-<script src="./chapters.js?v=8"></script>
-<script src="./scenes.js?v=8"></script>
-<script src="./renderer.js?v=8"></script>
-<script src="./study.js?v=8"></script>
-<script src="./pageflip.js?v=8"></script>
-<script src="./app.js?v=8"></script>
+<script src="./chapters.js?v=9"></script>
+<script src="./geometry.js?v=9"></script>
+<script src="./renderer.js?v=9"></script>
+<script src="./study.js?v=9"></script>
+<script src="./pageflip.js?v=9"></script>
+<script src="./app.js?v=9"></script>
 </body>
 </html>
