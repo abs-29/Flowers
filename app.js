@@ -56,13 +56,36 @@
   let current = 0;
   let busy = false;
   let paused = false;
-  let mode = 3; /* Artist’s Cut */
+  let mode = 4; /* Cinematic reference; 3D studies remain available */
+  flipper.cinematic=true;
   let autoTour = false;
   let tourTimer = null;
   let scrubbing = false;
   let peelState = null;
   let previewToken=0, activePointer=false, hoverIntent=false, tourDeadline=0, previewJob=false;
   const previews=new Map();
+  const cinematicCopy=[
+    ['Velvet crimson roses, satin ribbon and intricate folds caught in a soft, directional studio light.','Petal breathing · Satin movement'],
+    ['A scarlet spider lily with translucent filaments and dew, reflected in rippling midnight water.','Wind-bent filaments · Water ripples'],
+    ['Gold and pearl-silver koi turn through teal water, shimmering scales and finely ribbed veil tails.','Curved swimming · Caustic light'],
+    ['A delicate, luminous trumpet opens toward the moon, revealing fine translucent veins and a warm inner glow.','Petal opening · Moonlit breath'],
+    ['A crystalline blue jellyfish descends through the deep, with translucent magenta tentacles and drifting plankton.','Bell pulse · Tentacle drift'],
+    ['Copper and scarlet feather layers surround a luminous firebird, suspended amid drifting embers.','Feather flex · Ember ascent'],
+    ['Moonlight washes a diagonal cherry branch, delicate pink blossoms, dark bark and drifting petals.','Breeze-driven blossoms · Falling petals'],
+    ['Purple florets, natural stems and a woven linen tie form a finely detailed botanical still life.','Stem sway · Floret movement'],
+    ['A vivid blue Morpho rests on a rain-dotted leaf, with detailed wing veins and iridescent color.','Wing flex · Iridescent shimmer'],
+    ['Pink lotus blossoms and round wet lily pads hover over a teal koi pond, lit by moving reflections.','Water caustics · Lotus breath']
+  ];
+  function referenceThumb(i){
+    const item=indexList.children[i]?.querySelector('.index-thumb');
+    if(item){item.style.backgroundImage='url("'+CinematicPlates.url(CHAPTERS[i].id)+'")';item.classList.add('ready');}
+  }
+  function modePresentation(){
+    const isPhoto=mode===4;
+    book.classList.toggle('cinematic-mode',isPhoto);
+    document.querySelector('.plate-hint').textContent=isPhoto?'Drag to pan · Turn at edge':'Drag to orbit · Turn at edge';
+    $('artStage').setAttribute('aria-label',isPhoto?'Animated reference artwork. Arrow keys pan; plus and minus zoom.':'Interactive 3D sculpture. Arrow keys orbit; plus and minus zoom.');
+  }
   const idle=(fn)=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:400}):setTimeout(fn,40);
   const reduceQuery=matchMedia('(prefers-reduced-motion: reduce)');
   const thumbFor=(i,vertices)=>{
@@ -70,11 +93,12 @@
     if(!previews.has(c.id))previews.set(c.id,makeGeometryPreview(c,vertices));
     const cv=previews.get(c.id);
     const thumb=indexList.children[i]?.querySelector('.index-thumb');
-    if(thumb){thumb.style.backgroundImage='url('+cv.toDataURL('image/jpeg',.82)+')';thumb.classList.add('ready');}
+    if(thumb)referenceThumb(i);
     return cv;
   };
   function showPreview(i,vertices){
-    const cv=thumbFor(i,vertices),p=$('introPreview');
+    const p=$('introPreview');if(mode===4){p.hidden=true;referenceThumb(i);return;}
+    const cv=thumbFor(i,vertices);
     p.width=cv.width;p.height=cv.height;p.getContext('2d').drawImage(cv,0,0);p.hidden=false;
     p.style.opacity='.30';
   }
@@ -83,19 +107,14 @@
     if(renderer.captureFullPlate(snapCanvas,current)){
       flipper.cachePlateSnapshot(CHAPTERS[current].id,snapCanvas);
       const thumb=indexList.children[current]?.querySelector('.index-thumb');
-      if(thumb){const cv=document.createElement('canvas');cv.width=100;cv.height=128;cv.getContext('2d').drawImage(snapCanvas,0,0,100,128);thumb.style.backgroundImage='url('+cv.toDataURL('image/jpeg',.80)+')';thumb.classList.add('ready');}
+      if(thumb)referenceThumb(current);
     }
   }
   renderer.onMatureFrame=()=>idle(cacheCurrent);
   async function populateIndex(){
     if(previewJob)return;previewJob=true;
-    try{for(let i=0;i<total;i++){
-      if(indexPanel.hidden)break;
-      if(!indexList.children[i]?.querySelector('.index-thumb.ready')){
-        try{const verts=await renderer.prepare(CHAPTERS[i]);thumbFor(i,verts);}catch(_){}
-      }
-      await new Promise(resolve=>setTimeout(resolve,55));
-    }} finally {previewJob=false;}
+    try{for(let i=0;i<total;i++){referenceThumb(i);CinematicPlates.load(CHAPTERS[i].id).catch(()=>{});}}
+    finally{previewJob=false;}
   }
 
   function applyTheme(i) {
@@ -116,19 +135,20 @@
     flowerNameEl.textContent = c.name;
     flowerNameEl.classList.toggle('long-title', c.name.length > 14);
     epigraphEl.textContent = c.line;
-    descEl.textContent = c.description;
+    const detail=mode===4?cinematicCopy[i]:[c.description,c.motion];
+    descEl.textContent = detail[0];
     formulaEl.textContent = c.formula;
     geometryEl.textContent = c.geometry;
-    motionEl.textContent = c.motion;
+    motionEl.textContent = detail[1];
     folioEl.textContent = fmt(i);
     sketchStudy($('botanicalStudy'), c);
-    $('notesDescription').textContent=c.description;
+    $('notesDescription').textContent=detail[0];
     $('notesFormula').textContent=c.formula;
     $('notesGeometry').textContent=c.geometry;
-    $('notesMotion').textContent=c.motion;
+    $('notesMotion').textContent=detail[1];
     sketchStudy($('notesStudy'),c);
-    $('flowerCanvas').setAttribute('aria-label',`Animated 3D procedural ${c.name} sculpture. ${c.description}`);
-    $('rightPage').setAttribute('aria-label',`${c.name} — ${c.category} living plate`);
+    renderer.canvas.setAttribute('aria-label',mode===4?`Animated detailed reference artwork of ${c.name}. ${detail[0]}`:`Animated 3D procedural ${c.name} sculpture. ${detail[0]}`);
+    $('rightPage').setAttribute('aria-label',`${c.name} — ${c.category} living plate`);modePresentation();
   }
 
   function setArtwork(i, vertices, startT = null) {
@@ -152,10 +172,11 @@
     timelineThumb.style.left = (pct * 100).toFixed(1) + '%';
     timelineTrack.setAttribute('aria-valuenow', String(Math.round(pct * 100)));
     $('elapsed').textContent='0:'+String(Math.floor(Math.min(t,BLOOM_SPAN))).padStart(2,'0')+' / 0:06';
-    const preview=$('introPreview');if(t>.9){preview.hidden=true;}else {preview.hidden=false;preview.style.opacity=String(.30*(1-Math.min(1,t/.9)));}
+    const preview=$('introPreview');if(mode===4||t>.9){preview.hidden=true;}else {preview.hidden=false;preview.style.opacity=String(.30*(1-Math.min(1,t/.9)));}
 
     let label = paused ? 'STILL STUDY' : 'ALIVE';
-    if(t<1.25)label='TRACE';else if(t<3.2)label='UNFOLD';else if(t<5.6)label=CHAPTERS[current]?.type==='lotus_koi'?'THAW':'SETTLE';
+    if(mode===4){if(t<1.25)label='EMERGE';else if(t<3.2)label='AWAKEN';else if(t<5.6)label='MOTION';}
+    else if(t<1.25)label='TRACE';else if(t<3.2)label='UNFOLD';else if(t<5.6)label=CHAPTERS[current]?.type==='lotus_koi'?'THAW':'SETTLE';
     timelineTrack.setAttribute('aria-valuetext',Math.round(pct*100)+'%, '+label.toLowerCase());
     if (phaseLabel.textContent !== label) phaseLabel.textContent = label;
   }
@@ -186,7 +207,7 @@
 
   function prefetchNeighbors(i) {
     renderer.keep([CHAPTERS[i], CHAPTERS[i + 1], CHAPTERS[i - 1]]);
-    idle(()=>{for(const j of [i-1,i+1])if(CHAPTERS[j]){flipper.getPaperCanvas(CHAPTERS[j],j,total);renderer.prepare(CHAPTERS[j]).then(v=>thumbFor(j,v)).catch(()=>{});}});
+    idle(()=>{for(const j of [i-1,i+1])if(CHAPTERS[j]){flipper.getPaperCanvas(CHAPTERS[j],j,total);renderer.prepare(CHAPTERS[j]).then(v=>{if(mode===4)referenceThumb(j);else thumbFor(j,v);}).catch(()=>{});}});
   }
 
   function scheduleTour() {
@@ -502,7 +523,7 @@
       setIndex(false, true);
       go(i);
     });
-    indexList.append(item);
+    indexList.append(item);referenceThumb(i);
   }
 
   /* ==================== CONTROLS, MODES & TIMELINE SCRUBBER ==================== */
@@ -533,7 +554,7 @@
 
   function setShaderMode(newMode) {
     if(busy)return;mode = Number(newMode);
-    renderer.setMode(mode);flipper.plateCache.delete(CHAPTERS[current].id);if(renderer.time>=6.2)idle(cacheCurrent);
+    flipper.cinematic=mode===4;renderer.setMode(mode);flipper.plateCache.clear();setText(current);syncTimeline(renderer.time);if(renderer.time>=6.2)idle(cacheCurrent);
     modeBtns.forEach(btn => {
       const active = Number(btn.dataset.mode) === mode;
       btn.classList.toggle('active', active);
@@ -628,7 +649,7 @@
     else if (e.key === 'End') { e.preventDefault(); go(total - 1); }
     else if (e.key === ' ') { e.preventDefault(); setPaused(!paused); }
     else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); $('replay').click(); }
-    else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); setShaderMode((mode + 1) % 4); }
+    else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); setShaderMode([4,3,0,1,2][([4,3,0,1,2].indexOf(mode)+1)%5]); }
   });
 
   /* Mobile horizontal swipe */

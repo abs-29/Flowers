@@ -870,3 +870,15 @@ h1.long-title {font-size:clamp(33px,3.5vw,52px)}
   .progress-dot{width:13px}.progress-dot.active{width:17px}
 }
 @media(prefers-reduced-motion:reduce){#introPreview{transition:none}.live-indicator i{animation:none}}
+
+/* Vol. VII — reference-art mount. Keep the original ratio, dark museum matte,
+   monochrome interface and unobtrusive image-space motion. */
+.cinematic-mode .art-stage {background:#040609;}
+.cinematic-mode #introPreview {display:none!important}
+.cinematic-mode .plate-header,.cinematic-mode .plate-footer {z-index:4}
+.mode-switch .mode-btn{white-space:nowrap}
+.index-thumb.ready{background-position:center;background-size:cover}
+@media(max-width:780px){
+  .mode-switch{grid-template-columns:1.25fr 1.1fr 1.1fr .8fr 1fr;}
+  .mode-switch .mode-btn{white-space:normal;font-size:10.5px;line-height:1.18;padding:5px 2px}
+}

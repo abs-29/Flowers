@@ -1,5 +1,5 @@
-# Herbarium of Light — Volume VI
-An original interactive living atlas in a cream archival book. Ten procedurally sculpted, animated WebGL scenes; Artist’s Cut, Velvet 3D, ASCII and Crystal Lace. No runtime libraries or external artwork downloads.
+# Herbarium of Light — Volume VII
+An original interactive living atlas in a cream archival book. Ten original, detailed reference artworks with scene-specific GPU image-space movement, plus ten interactive 3D WebGL studies. All art assets are local; no external runtime libraries or artwork downloads.
 
 ## Run
 ```sh
@@ -9,7 +9,13 @@ node tests/v6.cjs
 ```
 Open http://localhost:8000. All ten deep links are retained.
 
-## Vol. VI
+## Vol. VII — Cinematic reference edition
+- Uses the actual ten concept-art panels from the earlier visual specification, extracted without retouching and encoded as local WebP assets. The default Cinematic mode preserves their proportions, photographic detail, and composition, with a dark palette-matched matte.
+- Per-plate image-space motion fields: rose breathing/ribbon, lily and rippling water, koi ring/deformation and aquatic shimmer, moonflower glow, jellyfish bell/tentacles, phoenix feather flex/embers, sakura breeze, lavender stalk sway, butterfly wing flex/iridescence, lotus/pond ripples.
+- This photo-based mode is an animated 2.5D image study; it is not a freely rotatable photoreal 3D mesh. Drag pans and zooms the artwork. 3D Bloom, Velvet 3D, ASCII and Crystal Lace retain the original orbiting meshes.
+- Page curl captures the reference plate; index thumbnails use the original images. Image textures and VBOs are bounded, and reduced motion suppresses ambient displacement.
+
+## Vol. VI foundation
 - Reworked geometry across all ten chapters: overlapping crimson rose shells and cloth; thin recurved spider lily, rounded anthers; common fish-space longitudinal deformation and onset for koi body, tail, fins and face; continuous fivefold moonflower trumpet; translucent blend-pass jellyfish; anatomical phoenix and layered wings; woody sakura branch; varied lavender micro-florets and linen tie; overlapping articulated Morpho wings/segmented body; slit lily pads and separated koi paths.
 - Controlled species-dependent lighting, micro-scale shading, cavity contrast, iridescence, selective glows, persistent gold thaw, designed scene-specific backgrounds and atmospheric motion.
 - Default Artist’s Cut combines a trace with material reveal; three previous modes remain.

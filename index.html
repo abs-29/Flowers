@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#06070a">
-<meta name="description" content="Herbarium of Light — Vol. VI Art-Directed 3D WebGL Living Atlas of botanical, aquatic, deep-sea, nocturnal, and mythic sculptures inside a realistic 3D curved hardcover book.">
+<meta name="description" content="Herbarium of Light — Vol. VII Cinematic Reference Artwork & 3D WebGL Living Atlas of botanical, aquatic, deep-sea, nocturnal, and mythic sculptures inside a realistic 3D curved hardcover book.">
 <title>Herbarium of Light — Living 3D Botanical & Midnight Atlas</title>
-<link rel="stylesheet" href="./styles.css?v=10">
+<link rel="stylesheet" href="./styles.css?v=11">
 </head>
 <body>
 <div class="ambient-aura" aria-hidden="true"></div>
@@ -15,7 +15,7 @@
   <a href="#" class="brand" aria-label="Herbarium of Light, first plate">
     <span class="brand-seal" aria-hidden="true">✳</span>
     <span class="brand-wordmark">HERBARIUM<span class="brand-light"> OF LIGHT</span></span>
-    <span class="brand-edition" aria-hidden="true">VOL. VI</span>
+    <span class="brand-edition" aria-hidden="true">VOL. VII</span>
   </a>
   <div class="masthead-actions">
     <button class="pill-btn" id="autoTour" type="button" aria-pressed="false" title="Toggle hands-free gallery tour">
@@ -78,10 +78,10 @@
         <div class="plate-frame" aria-hidden="true"></div>
         <div class="plate-header">
           <span id="plateNumber">PLATE 01 · BOTANICAL</span>
-          <span class="plate-hint">Drag to orbit · Turn at edge</span>
+          <span class="plate-hint">Drag to pan · Turn at edge</span>
         </div>
 
-        <div class="art-stage" id="artStage" tabindex="0" aria-label="Interactive sculpture. Use arrow keys to orbit; plus or minus to zoom.">
+        <div class="art-stage" id="artStage" tabindex="0" aria-label="Interactive animated artwork. Use arrow keys to pan; plus or minus to zoom.">
           <canvas id="backdrop" aria-hidden="true"></canvas>
           <canvas id="introPreview" aria-hidden="true" hidden></canvas>
           <div class="preparing" id="preparing" role="status" hidden>Preparing plate…</div>
@@ -147,7 +147,8 @@
       <span aria-hidden="true">Ⅱ</span> Pause
     </button>
     <div class="mode-switch" role="group" aria-label="Visual shader mode">
-      <button class="mode-btn active" data-mode="3" type="button" aria-pressed="true">Artist’s Cut</button>
+      <button class="mode-btn active" data-mode="4" type="button" aria-pressed="true">Cinematic</button>
+      <button class="mode-btn" data-mode="3" type="button" aria-pressed="false">3D Bloom</button>
       <button class="mode-btn" data-mode="1" type="button" aria-pressed="false">ASCII</button>
       <button class="mode-btn" data-mode="0" type="button" aria-pressed="false">Velvet 3D</button>
       <button class="mode-btn" data-mode="2" type="button" aria-pressed="false">Crystal Lace</button>
@@ -167,7 +168,7 @@
     <button id="indexClose" class="icon-button" aria-label="Close index" type="button">×</button>
   </div>
   <div class="index-list" id="indexList"></div>
-  <div class="index-shortcuts"><span class="touch-guide">Tap a plate · Swipe the paper to turn · Drag artwork to orbit</span>
+  <div class="index-shortcuts"><span class="touch-guide">Tap a plate · Swipe the paper to turn · Drag artwork to explore</span>
     <span><kbd>←</kbd> <kbd>→</kbd> Turn</span>
     <span><kbd>Space</kbd> Pause</span>
     <span><kbd>R</kbd> Replay</span>
@@ -177,12 +178,13 @@
 
 <div id="screenReaderStatus" class="sr-only" role="status" aria-live="polite"></div>
 
-<script src="./chapters.js?v=10"></script>
-<script src="./geometry.js?v=10"></script>
-<script src="./renderer.js?v=10"></script>
-<script src="./study.js?v=10"></script>
-<script src="./pageflip.js?v=10"></script>
-<script src="./preview.js?v=10"></script>
-<script src="./app.js?v=10"></script>
+<script src="./chapters.js?v=11"></script>
+<script src="./geometry.js?v=11"></script>
+<script src="./cinematic.js?v=11"></script>
+<script src="./renderer.js?v=11"></script>
+<script src="./study.js?v=11"></script>
+<script src="./pageflip.js?v=11"></script>
+<script src="./preview.js?v=11"></script>
+<script src="./app.js?v=11"></script>
 </body>
 </html>

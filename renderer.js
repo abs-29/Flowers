@@ -485,7 +485,7 @@ class BotanicalRenderer {
     this.time = 0;
     this.paused = false;
     this.turning = false;
-    this.mode = 3; /* 0 Velvet, 1 ASCII, 2 Lace, 3 Artist’s Cut */
+    this.mode = 4; /* 4 Reference cinematic; 0 Velvet, 1 ASCII, 2 Lace, 3 3D reveal */
     this.cache = new Map();
     this.vboPool = new Map();
     this.jobs = new Map();
@@ -511,7 +511,7 @@ class BotanicalRenderer {
     this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     try {
-      this.worker = new Worker('./geometry-worker.js?v=10');
+      this.worker = new Worker('./geometry-worker.js?v=11');
       this.worker.onmessage = ({ data }) => {
         const job = this.jobs.get(data.id);
         if (!job) return;
@@ -665,6 +665,9 @@ class BotanicalRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
+    try {
+      this.cinematic = new CinematicRenderer(gl,Object.values(this.attrs),linkProgram);
+    } catch (error) { console.warn('Cinematic shader fallback:',error.message); }
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.disable(gl.BLEND);
@@ -693,7 +696,9 @@ class BotanicalRenderer {
   }
 
   prepare(ch) {
-    if (this.cache.has(ch.id)) { const hit=this.cache.get(ch.id);this.cache.delete(ch.id);this.cache.set(ch.id,hit);return hit; }
+    const photo=CinematicPlates.load(ch.id).catch(()=>null);
+    const withPhoto=work=>Promise.all([work,photo]).then(([vertices])=>vertices);
+    if (this.cache.has(ch.id)) { const hit=this.cache.get(ch.id);this.cache.delete(ch.id);this.cache.set(ch.id,hit);return withPhoto(hit); }
     const compute = () => new Promise((resolve,reject) => setTimeout(() => {try{resolve(BotanicalGeometry.build(ch))}catch(e){reject(e)}}, 0));
     const work = this.worker
       ? new Promise((resolve, reject) => {
@@ -717,7 +722,7 @@ class BotanicalRenderer {
         else setTimeout(upload, 25);
       }
     }).catch(() => this.cache.delete(ch.id));
-    return work;
+    return withPhoto(work);
   }
 
   bellVertices(ch, data) {
@@ -1015,8 +1020,61 @@ class BotanicalRenderer {
     }else gl.drawArrays(gl.TRIANGLES,0,this.count);
   }
 
+  renderCinematic(){
+    const img=CinematicPlates.get(this.ch.id),w=this.canvas.width,h=this.canvas.height;
+    if(!img||w<2||h<2)return false;
+    this.view[0]=lerp(this.view[0],this.pointer[0],.075);
+    this.view[1]=lerp(this.view[1],this.pointer[1],.075);
+    this.dragOrbit[0]=lerp(this.dragOrbit[0],this.targetOrbit[0],.13);
+    this.dragOrbit[1]=lerp(this.dragOrbit[1],this.targetOrbit[1],.13);
+    this.zoom=lerp(this.zoom,this.targetZoom,.13);
+    const pan=[this.dragOrbit[0]*.15+this.view[0]*.009,this.dragOrbit[1]*.16+this.view[1]*.009];
+    const ok=this.gl&&this.cinematic?this.cinematic.draw(this.ch,w,h,this.time,this.zoom,pan,!this.reduced):
+      this.soft?CinematicPlates.paint(this.soft,img,0,0,w,h,this.time,pan,this.zoom):false;
+    if(!ok)return false;
+    this.backCtx?.clearRect(0,0,w,h);
+    this.drawCinematicAir(w,h);
+    return true;
+  }
+
+  drawCinematicAir(w,h){
+    const c=this.overlay,t=this.time;
+    c.clearRect(0,0,w,h);
+    if(this.reduced||!this.particles)return;
+    const kind=this.ch.type, scale=Math.min(w,h)/520;
+    if(!['phoenix','sakura','jellyfish','spider_lily','lotus_koi','koi','lavender'].includes(kind))return;
+    c.save();
+    // Sparse species-specific foreground particles, moving independently
+    // of the full detail photograph. Kept deliberately secondary to the art.
+    const n=kind==='phoenix'?24:kind==='jellyfish'?18:kind==='sakura'?12:kind==='spider_lily'?13:8;
+    for(let i=0;i<n;i++){
+      const p=this.particles[i];
+      const up=kind==='phoenix'||kind==='jellyfish';
+      const u=((p.y+(up?-1:1)*t*(.024+p.speed*.65))%1+1)%1;
+      const x=(p.x+.04*Math.sin(t*.8+p.phase+u*4))*w,y=u*h;
+      const a=Math.sin(Math.PI*u)*(.14+.46*p.bright);
+      if(kind==='sakura'){
+        const z=(3.8+p.r*4.3)*scale;
+        c.translate(x,y);c.rotate(t*(.42+p.speed)+p.phase);c.scale(.42+.58*Math.abs(Math.sin(t*.8+p.phase)),1);
+        c.globalAlpha=a*.61;c.fillStyle=i%2?'#dca3ad':'#f0c6c9';
+        c.beginPath();c.moveTo(0,-z);c.bezierCurveTo(z*.86,-z*.55,z*.55,z*.65,0,z);c.bezierCurveTo(-z*.86,z*.12,-z*.64,-z*.58,0,-z);c.fill();
+        c.setTransform(1,0,0,1,0,0);
+      }else if(kind==='phoenix'){
+        const sz=(.55+p.r*.9)*scale;
+        c.globalAlpha=a*.80;c.fillStyle=i%3?'#ff8131':'#ffd18b';c.beginPath();c.ellipse(x,y,sz,sz*1.7,.6,0,TAU);c.fill();
+        if(i%3===0){c.globalAlpha=a*.38;c.strokeStyle='#ff9428';c.lineWidth=sz*.55;c.beginPath();c.moveTo(x,y);c.lineTo(x+sz*1.2,y+sz*5.5);c.stroke();}
+      }else{
+        c.globalAlpha=a*(kind==='jellyfish'?.56:.25);
+        c.fillStyle=kind==='jellyfish'?'#a5effa':kind==='lavender'?'#b6a4f6':'#d9e4cb';
+        c.beginPath();c.arc(x,y,Math.max(.4,p.r*scale),0,TAU);c.fill();
+      }
+    }
+    c.restore();
+  }
+
   draw(force = false) {
     if (!this.data || !this.ch || (this.turning && !force)) return;
+    if(this.mode===4&&this.renderCinematic())return;
     this.drawBackdrop();
     if (this.gl) this.renderWebGL();
     else if (this.soft) this.drawSoft();
@@ -1410,7 +1468,8 @@ class BotanicalRenderer {
     const sy = h / Math.max(1, rr.height);
 
     try {
-      if (this.gl) this.renderWebGL();
+      if(this.mode===4){if(!this.renderCinematic()&&this.gl)this.renderWebGL();}
+      else if (this.gl) this.renderWebGL();
       const ctx = targetCanvas.getContext('2d');
       ctx.clearRect(0, 0, w, h);
 
